@@ -19,4 +19,4 @@ public record PublisherResponseDTO(
         Role role,
         ProfileStatus status,
         LocalDateTime createdAt
-) implements ProfileResponseDTO {}
+) {}

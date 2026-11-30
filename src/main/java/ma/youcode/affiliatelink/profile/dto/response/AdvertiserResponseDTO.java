@@ -16,4 +16,4 @@ public record AdvertiserResponseDTO(
         String companyName,
         String sector,
         String website
-) implements ProfileResponseDTO {}
+) {}
