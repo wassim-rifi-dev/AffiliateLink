@@ -2,6 +2,7 @@ package ma.youcode.affiliatelink.profile.dto.response;
 
 import lombok.Builder;
 import ma.youcode.affiliatelink.profile.model.enums.ProfileStatus;
+import ma.youcode.affiliatelink.profile.model.enums.Role;
 
 import java.time.LocalDateTime;
 
@@ -9,6 +10,7 @@ import java.time.LocalDateTime;
 public record AdvertiserResponseDTO(
         Long id,
         String email,
+        Role role,
         ProfileStatus status,
         LocalDateTime createdAt,
         String companyName,

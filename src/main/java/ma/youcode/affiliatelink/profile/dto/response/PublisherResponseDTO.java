@@ -3,6 +3,7 @@ package ma.youcode.affiliatelink.profile.dto.response;
 import lombok.Builder;
 import ma.youcode.affiliatelink.common.enums.Niche;
 import ma.youcode.affiliatelink.profile.model.enums.ProfileStatus;
+import ma.youcode.affiliatelink.profile.model.enums.Role;
 
 import java.time.LocalDateTime;
 
@@ -15,6 +16,7 @@ public record PublisherResponseDTO(
         Niche niche,
         String bio,
         String country,
+        Role role,
         ProfileStatus status,
         LocalDateTime createdAt
 ) {}
