@@ -33,7 +33,7 @@ public record CreateAdvertiserRequestDTO(
                 message = "Website must be a valid URL"
         )
         String website
-) {
+) implements ProfileRequestDTO {
         @AssertTrue(message = "Passwords do not match")
         public boolean isPasswordConfirmed() {
                 return password == null || password.equals(confirmPassword);

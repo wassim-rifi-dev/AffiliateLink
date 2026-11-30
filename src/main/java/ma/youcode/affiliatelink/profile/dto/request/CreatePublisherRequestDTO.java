@@ -38,7 +38,7 @@ public record CreatePublisherRequestDTO(
         @NotBlank(message = "Country is required")
         @Size(max = 100, message = "Country must not exceed 100 characters")
         String country
-) {
+) implements ProfileRequestDTO {
         @AssertTrue(message = "Passwords do not match")
         public boolean isPasswordConfirmed() {
                 return password == null || password.equals(confirmPassword);
