@@ -43,6 +43,8 @@ public record CreateAdvertiserRequestDTO(
 
         @AssertTrue(message = "Role must be ADVERTISER or PUBLISHER")
         public boolean isRoleAllowedForRegistration() {
-                return role == null || role == Role.ADMIN;
+                return role == null ||
+                        role == Role.ADVERTISER ||
+                        role == Role.PUBLISHER;
         }
 }

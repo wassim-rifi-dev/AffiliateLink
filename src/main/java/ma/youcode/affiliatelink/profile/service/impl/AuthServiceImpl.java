@@ -37,9 +37,9 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public AdvertiserResponseDTO registerAdvertiser(CreateAdvertiserRequestDTO requestDTO) {
-        if (requestDTO.isRoleAllowedForRegistration() || requestDTO.role() != Role.ADVERTISER) {
-            throw new InvalidRoleException("Role invalid.");
-        }
+//        if (requestDTO.isRoleAllowedForRegistration() || requestDTO.role() != Role.ADVERTISER) {
+//            throw new InvalidRoleException("Role invalid.");
+//        }
 
         if (advertiserRepository.existsByEmail(requestDTO.email())) {
             throw new EmailAlreadyExistsException("Email already exist.");
@@ -58,9 +58,9 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public PublisherResponseDTO registerPublisher(CreatePublisherRequestDTO requestDTO) {
-        if (requestDTO.isRoleAllowedForRegistration() || requestDTO.role() != Role.ADVERTISER) {
-            throw new InvalidRoleException("Role invalid.");
-        }
+//        if (requestDTO.isRoleAllowedForRegistration() || requestDTO.role() != Role.ADVERTISER) {
+//            throw new InvalidRoleException("Role invalid.");
+//        }
 
         if (publisherRepository.existsByEmail(requestDTO.email())) {
             throw new EmailAlreadyExistsException("Email already existe.");

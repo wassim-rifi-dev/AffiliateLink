@@ -1,5 +1,6 @@
 package ma.youcode.affiliatelink.profile.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.*;
 import ma.youcode.affiliatelink.common.enums.Niche;
 import ma.youcode.affiliatelink.profile.model.enums.Role;
@@ -23,6 +24,7 @@ public record CreatePublisherRequestDTO(
         String password,
 
         @NotBlank(message = "Password confirmation is required")
+        @JsonProperty("confirm_password")
         String confirmPassword,
 
         @NotNull(message = "Role is required")
@@ -46,6 +48,8 @@ public record CreatePublisherRequestDTO(
 
         @AssertTrue(message = "Role must be ADVERTISER or PUBLISHER")
         public boolean isRoleAllowedForRegistration() {
-                return role == null || role != Role.ADMIN;
+                return role == null ||
+                        role == Role.ADVERTISER ||
+                        role == Role.PUBLISHER;
         }
 }
