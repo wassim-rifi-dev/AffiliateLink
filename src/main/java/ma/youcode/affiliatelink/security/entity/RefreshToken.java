@@ -1,4 +1,4 @@
-package ma.youcode.affiliatelink.common.model.entity;
+package ma.youcode.affiliatelink.security.entity;
 
 import jakarta.persistence.*;
 import lombok.*;

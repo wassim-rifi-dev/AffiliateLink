@@ -1,4 +1,4 @@
-package ma.youcode.affiliatelink.common.config;
+package ma.youcode.affiliatelink.security.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

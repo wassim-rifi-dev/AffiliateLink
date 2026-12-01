@@ -1,4 +1,4 @@
-package ma.youcode.affiliatelink.profile.controller;
+package ma.youcode.affiliatelink.security.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +19,7 @@ import java.net.URI;
 @RestController
 @RequestMapping("/api/profiles/auth")
 @RequiredArgsConstructor
-public class AuthController {
+public class RegisterAuthController {
 
     private final AuthService authService;
 

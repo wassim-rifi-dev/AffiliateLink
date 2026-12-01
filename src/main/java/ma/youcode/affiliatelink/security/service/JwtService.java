@@ -1,4 +1,4 @@
-package ma.youcode.affiliatelink.common.service;
+package ma.youcode.affiliatelink.security.service;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
