@@ -6,11 +6,12 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import ma.youcode.affiliatelink.common.exception.EmailAlreadyExistsException;
 import ma.youcode.affiliatelink.common.exception.ProfileNotExistException;
-import ma.youcode.affiliatelink.profile.dto.request.CreateAdvertiserRequestDTO;
+import ma.youcode.affiliatelink.security.dto.response.RegisterAdvertiserRequestDTO;
 import ma.youcode.affiliatelink.profile.dto.response.AdvertiserResponseDTO;
 import ma.youcode.affiliatelink.profile.mapper.AdvertiserMapper;
 import ma.youcode.affiliatelink.profile.model.entity.Advertiser;
 import ma.youcode.affiliatelink.profile.model.enums.ProfileStatus;
+import ma.youcode.affiliatelink.profile.model.enums.Role;
 import ma.youcode.affiliatelink.profile.repository.AdvertiserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +28,7 @@ public class AdvertiserServiceImpl implements AdvertiserService {
 
     @Transactional
     @Override
-    public AdvertiserResponseDTO createAdvertiser(CreateAdvertiserRequestDTO dto) {
+    public AdvertiserResponseDTO createAdvertiser(RegisterAdvertiserRequestDTO dto) {
         if (advertiserRepository.existsByEmail(dto.email())) {
             throw new EmailAlreadyExistsException("Email already existe.");
         }
@@ -37,6 +38,21 @@ public class AdvertiserServiceImpl implements AdvertiserService {
         Advertiser createdAdvertiser = advertiserRepository.save(advertiser);
 
         log.info("Advertiser profile created: profileId={}, status={}",
+                createdAdvertiser.getId(), createdAdvertiser.getStatus());
+
+        return advertiserMapper.toResponseDTO(createdAdvertiser);
+    }
+
+    @Transactional
+    @Override
+    public AdvertiserResponseDTO registerAdvertiser(RegisterAdvertiserRequestDTO dto, String encodedPassword) {
+        Advertiser advertiser = advertiserMapper.toEntity(dto);
+        advertiser.setRole(Role.ADVERTISER);
+        advertiser.setPassword(encodedPassword);
+
+        Advertiser createdAdvertiser = advertiserRepository.save(advertiser);
+
+        log.info("Advertiser profile registered: profileId={}, status={}",
                 createdAdvertiser.getId(), createdAdvertiser.getStatus());
 
         return advertiserMapper.toResponseDTO(createdAdvertiser);

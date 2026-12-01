@@ -1,5 +1,6 @@
 package ma.youcode.affiliatelink.profile.controller;
 
+import ma.youcode.affiliatelink.profile.model.enums.Role;
 import ma.youcode.affiliatelink.common.enums.Niche;
 import ma.youcode.affiliatelink.common.exception.EmailAlreadyExistsException;
 import ma.youcode.affiliatelink.common.exception.ProfileNotExistException;
@@ -49,6 +50,9 @@ public class PublisherControllerTest {
             "test@email.com",
             "John",
             "Doe",
+            "Password123",
+            "Password123",
+            Role.PUBLISHER,
             Niche.TECH,
             "Tech blogger",
             "Morocco"

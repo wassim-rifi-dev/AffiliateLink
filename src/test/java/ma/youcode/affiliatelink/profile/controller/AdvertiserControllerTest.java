@@ -1,8 +1,9 @@
 package ma.youcode.affiliatelink.profile.controller;
 
+import ma.youcode.affiliatelink.profile.model.enums.Role;
 import ma.youcode.affiliatelink.common.exception.EmailAlreadyExistsException;
 import ma.youcode.affiliatelink.common.exception.ProfileNotExistException;
-import ma.youcode.affiliatelink.profile.dto.request.CreateAdvertiserRequestDTO;
+import ma.youcode.affiliatelink.security.dto.response.RegisterAdvertiserRequestDTO;
 import ma.youcode.affiliatelink.profile.dto.response.AdvertiserResponseDTO;
 import ma.youcode.affiliatelink.profile.model.enums.ProfileStatus;
 import ma.youcode.affiliatelink.profile.service.AdvertiserService;
@@ -42,8 +43,11 @@ public class AdvertiserControllerTest {
             }
             """;
 
-    private static final CreateAdvertiserRequestDTO VALID_REQUEST_DTO = new CreateAdvertiserRequestDTO(
+    private static final RegisterAdvertiserRequestDTO VALID_REQUEST_DTO = new RegisterAdvertiserRequestDTO(
             "test@email.com",
+            "Password123",
+            "Password123",
+            Role.ADVERTISER,
             "Test Company",
             "Technology",
             "https://test.com"

@@ -1,8 +1,9 @@
 package ma.youcode.affiliatelink.profile.services;
 
+import ma.youcode.affiliatelink.profile.model.enums.Role;
 import ma.youcode.affiliatelink.common.exception.EmailAlreadyExistsException;
 import ma.youcode.affiliatelink.common.exception.ProfileNotExistException;
-import ma.youcode.affiliatelink.profile.dto.request.CreateAdvertiserRequestDTO;
+import ma.youcode.affiliatelink.security.dto.response.RegisterAdvertiserRequestDTO;
 import ma.youcode.affiliatelink.profile.dto.response.AdvertiserResponseDTO;
 import ma.youcode.affiliatelink.profile.model.entity.Advertiser;
 import ma.youcode.affiliatelink.profile.model.enums.ProfileStatus;
@@ -36,9 +37,12 @@ public class AdvertiserServiceIT {
     @Autowired
     private AdvertiserRepository advertiserRepository;
 
-    private CreateAdvertiserRequestDTO buildRequest(String email, String companyName) {
-        return new CreateAdvertiserRequestDTO(
+    private RegisterAdvertiserRequestDTO buildRequest(String email, String companyName) {
+        return new RegisterAdvertiserRequestDTO(
                 email,
+                "Password123",
+                "Password123",
+                Role.ADVERTISER,
                 companyName,
                 "Technology",
                 "https://test.com"
@@ -59,7 +63,7 @@ public class AdvertiserServiceIT {
     void createAdvertiser_shouldPersistAndReturnResponse() {
 
         // Arrange
-        CreateAdvertiserRequestDTO requestDTO = buildRequest("test@email.com", "Test Company");
+        RegisterAdvertiserRequestDTO requestDTO = buildRequest("test@email.com", "Test Company");
 
         // Act
         AdvertiserResponseDTO result = advertiserService.createAdvertiser(requestDTO);
@@ -79,7 +83,7 @@ public class AdvertiserServiceIT {
     void createAdvertiser_shouldReturnStatusPending() {
 
         // Arrange
-        CreateAdvertiserRequestDTO requestDTO = buildRequest("test@email.com", "Test Company");
+        RegisterAdvertiserRequestDTO requestDTO = buildRequest("test@email.com", "Test Company");
 
         // Act
         AdvertiserResponseDTO result = advertiserService.createAdvertiser(requestDTO);
@@ -93,7 +97,7 @@ public class AdvertiserServiceIT {
 
         // Arrange
         saveAdvertiser("test@email.com", "Test Company", ProfileStatus.PENDING);
-        CreateAdvertiserRequestDTO requestDTO = buildRequest("test@email.com", "Other Company");
+        RegisterAdvertiserRequestDTO requestDTO = buildRequest("test@email.com", "Other Company");
 
         // Act & Assert
         assertThrows(EmailAlreadyExistsException.class,

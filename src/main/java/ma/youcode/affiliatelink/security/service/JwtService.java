@@ -17,7 +17,7 @@ public class JwtService {
     String secret;
 
     @Value("${jwt.expiration}")
-    String expiration;
+    long expiration;
 
     public String generateAccessToken(UserDetails userDetails) {
         return Jwts.builder()
