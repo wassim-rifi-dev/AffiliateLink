@@ -1,10 +1,13 @@
 package ma.youcode.affiliatelink.profile;
 
 import lombok.AllArgsConstructor;
+import ma.youcode.affiliatelink.profile.dto.request.CreatePublisherRequestDTO;
 import ma.youcode.affiliatelink.profile.dto.response.AdvertiserResponseDTO;
+import ma.youcode.affiliatelink.profile.dto.response.PublisherResponseDTO;
 import ma.youcode.affiliatelink.profile.model.entity.Profile;
 import ma.youcode.affiliatelink.profile.repository.ProfileRepository;
 import ma.youcode.affiliatelink.profile.service.AdvertiserService;
+import ma.youcode.affiliatelink.profile.service.PublisherService;
 import ma.youcode.affiliatelink.security.dto.response.RegisterAdvertiserRequestDTO;
 import org.springframework.stereotype.Component;
 
@@ -12,6 +15,8 @@ import org.springframework.stereotype.Component;
 @AllArgsConstructor
 public class ProfileApi {
     private final AdvertiserService advertiserService;
+
+    private final PublisherService publisherService;
 
     private final ProfileRepository profileRepository;
 
@@ -29,6 +34,10 @@ public class ProfileApi {
 
     public AdvertiserResponseDTO registerAdvertiser(RegisterAdvertiserRequestDTO dto, String encodedPassword) {
         return advertiserService.registerAdvertiser(dto, encodedPassword);
+    }
+
+    public PublisherResponseDTO registerPublisher(CreatePublisherRequestDTO dto, String encodedPassword) {
+        return publisherService.registerPublisher(dto, encodedPassword);
     }
 
     public Profile getProfileReference(Long id) {

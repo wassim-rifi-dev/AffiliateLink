@@ -6,8 +6,7 @@ import ma.youcode.affiliatelink.security.dto.response.RegisterAdvertiserRequestD
 import ma.youcode.affiliatelink.profile.dto.request.CreatePublisherRequestDTO;
 import ma.youcode.affiliatelink.security.dto.response.AuthAdvertiserResponseDTO;
 import ma.youcode.affiliatelink.security.service.RegisterService;
-import ma.youcode.affiliatelink.profile.dto.response.PublisherResponseDTO;
-import ma.youcode.affiliatelink.profile.service.AuthService;
+import ma.youcode.affiliatelink.security.dto.response.AuthPublisherResponseDTO;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -21,8 +20,6 @@ import java.net.URI;
 @RequestMapping("/api/profiles/auth")
 @RequiredArgsConstructor
 public class RegisterAuthController {
-
-    private final AuthService authService;
 
     private final RegisterService registerService;
 
@@ -43,16 +40,16 @@ public class RegisterAuthController {
     }
 
     @PostMapping("/publishers")
-    public ResponseEntity<PublisherResponseDTO> registerPublisher(
+    public ResponseEntity<AuthPublisherResponseDTO> registerPublisher(
         @Valid @RequestBody CreatePublisherRequestDTO requestDTO
     ) {
 
-        PublisherResponseDTO responseDTO = authService.registerPublisher(requestDTO);
+        AuthPublisherResponseDTO responseDTO = registerService.registerPublisher(requestDTO);
 
         URI uri = ServletUriComponentsBuilder
                 .fromCurrentContextPath()
                 .path("/api/publishers/{id}")
-                .buildAndExpand(responseDTO.id())
+                .buildAndExpand(responseDTO.publisher().id())
                 .toUri();
 
         return ResponseEntity.created(uri).body(responseDTO);
