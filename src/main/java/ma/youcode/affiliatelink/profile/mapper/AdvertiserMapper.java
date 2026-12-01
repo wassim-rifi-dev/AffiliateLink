@@ -11,6 +11,7 @@ public interface AdvertiserMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "password", ignore = true)
+    @Mapping(target = "confirmPassword", ignore = true)
     @Mapping(target = "status", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     Advertiser toEntity(CreateAdvertiserRequestDTO dto);
