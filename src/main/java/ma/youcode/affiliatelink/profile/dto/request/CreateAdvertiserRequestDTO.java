@@ -1,5 +1,6 @@
 package ma.youcode.affiliatelink.profile.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.*;
 import ma.youcode.affiliatelink.profile.model.enums.Role;
 
@@ -14,6 +15,7 @@ public record CreateAdvertiserRequestDTO(
         String password,
 
         @NotBlank(message = "Password confirmation is required")
+        @JsonProperty("confirm_password")
         String confirmPassword,
 
         @NotNull(message = "Role is required")
