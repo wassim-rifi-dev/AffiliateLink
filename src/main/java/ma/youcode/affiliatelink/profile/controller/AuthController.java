@@ -14,7 +14,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 
 @RestController
-@RequestMapping("/api/profiles")
+@RequestMapping("/api/profiles/auth")
 @RequiredArgsConstructor
 public class AuthController {
 
