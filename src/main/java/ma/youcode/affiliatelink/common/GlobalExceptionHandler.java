@@ -4,6 +4,9 @@ import lombok.extern.slf4j.Slf4j;
 import ma.youcode.affiliatelink.common.exception.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exception.CampaignNotFoundException;
 import ma.youcode.affiliatelink.common.exception.EmailAlreadyExistsException;
+import ma.youcode.affiliatelink.common.exception.InvalidCredentialsException;
+import ma.youcode.affiliatelink.common.exception.InvalidRefreshTokenException;
+import ma.youcode.affiliatelink.common.exception.InvalidRoleException;
 import ma.youcode.affiliatelink.common.exception.InvalidStatusTransitionException;
 import ma.youcode.affiliatelink.common.exception.OfferNotFoundException;
 import ma.youcode.affiliatelink.common.exception.ProfileNotExistException;
@@ -109,6 +112,48 @@ public class GlobalExceptionHandler {
         );
 
         problem.setTitle("Business rule violation");
+
+        return problem;
+    }
+
+    @ExceptionHandler(InvalidRoleException.class)
+    public ProblemDetail handleInvalidRole(InvalidRoleException exception) {
+        log.warn("400 Invalid role: {}", exception.getMessage());
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                exception.getMessage()
+        );
+
+        problem.setTitle("Invalid role");
+
+        return problem;
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ProblemDetail handleInvalidCredentials(InvalidCredentialsException exception) {
+        log.warn("401 Login rejected: invalid credentials");
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNAUTHORIZED,
+                exception.getMessage()
+        );
+
+        problem.setTitle("Invalid credentials");
+
+        return problem;
+    }
+
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    public ProblemDetail handleInvalidRefreshToken(InvalidRefreshTokenException exception) {
+        log.warn("401 Refresh rejected: invalid refresh token");
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNAUTHORIZED,
+                exception.getMessage()
+        );
+
+        problem.setTitle("Invalid refresh token");
 
         return problem;
     }

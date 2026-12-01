@@ -1,4 +1,4 @@
-package ma.youcode.affiliatelink.profile.exception;
+package ma.youcode.affiliatelink.common.exception;
 
 public class InvalidRoleException extends RuntimeException {
     public InvalidRoleException(String message) {

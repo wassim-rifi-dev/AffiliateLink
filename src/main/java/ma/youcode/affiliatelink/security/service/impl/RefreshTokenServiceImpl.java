@@ -3,6 +3,7 @@ package ma.youcode.affiliatelink.security.service.impl;
 import lombok.RequiredArgsConstructor;
 import ma.youcode.affiliatelink.profile.model.entity.Profile;
 import ma.youcode.affiliatelink.security.entity.RefreshToken;
+import ma.youcode.affiliatelink.common.exception.InvalidRefreshTokenException;
 import ma.youcode.affiliatelink.security.repository.RefreshTokenRepository;
 import ma.youcode.affiliatelink.security.service.RefreshTokenService;
 import org.springframework.stereotype.Service;

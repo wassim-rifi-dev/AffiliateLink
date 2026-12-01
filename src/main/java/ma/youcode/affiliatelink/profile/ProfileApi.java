@@ -11,6 +11,8 @@ import ma.youcode.affiliatelink.profile.service.PublisherService;
 import ma.youcode.affiliatelink.security.dto.response.RegisterAdvertiserRequestDTO;
 import org.springframework.stereotype.Component;
 
+import java.util.Optional;
+
 @Component
 @AllArgsConstructor
 public class ProfileApi {
@@ -38,6 +40,10 @@ public class ProfileApi {
 
     public PublisherResponseDTO registerPublisher(CreatePublisherRequestDTO dto, String encodedPassword) {
         return publisherService.registerPublisher(dto, encodedPassword);
+    }
+
+    public Optional<Profile> findProfileByEmail(String email) {
+        return profileRepository.findByEmail(email);
     }
 
     public Profile getProfileReference(Long id) {
