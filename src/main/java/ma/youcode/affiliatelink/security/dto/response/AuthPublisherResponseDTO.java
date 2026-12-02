@@ -5,7 +5,7 @@ import ma.youcode.affiliatelink.profile.dto.response.PublisherResponseDTO;
 
 @Builder
 public record AuthPublisherResponseDTO(
+        PublisherResponseDTO publisher,
         String accessToken,
-        String refreshToken,
-        PublisherResponseDTO publisher
+        String refreshToken
 ) {}
