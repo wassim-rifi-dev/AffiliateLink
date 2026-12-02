@@ -46,6 +46,27 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         return rawToken;
     }
 
+    @Override
+    @Transactional
+    public String verifyAndRotateRefreshToken(String rawToken) {
+        String hashedToken = hashToken(rawToken);
+
+        RefreshToken refreshToken = refreshTokenRepository.findByTokenHash(hashedToken)
+                .orElseThrow(() -> new RuntimeException("Refresh token not existe"));
+
+        if (refreshToken.isRevoked()) {
+            throw new RuntimeException("Refresh token revoked");
+        }
+
+        if (refreshToken.isExpired()) {
+            throw new RuntimeException("Refresh token expired");
+        }
+
+        refreshToken.setRevoked(true);
+
+        return createRefreshToken(refreshToken.getProfile());
+    }
+
     private String hashToken(String token) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
