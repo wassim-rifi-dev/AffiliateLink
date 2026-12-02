@@ -2,6 +2,7 @@ package ma.youcode.affiliatelink.security.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import ma.youcode.affiliatelink.profile.model.entity.Profile;
+import ma.youcode.affiliatelink.security.dto.RotatedRefreshToken;
 import ma.youcode.affiliatelink.security.entity.RefreshToken;
 import ma.youcode.affiliatelink.common.exception.InvalidRefreshTokenException;
 import ma.youcode.affiliatelink.security.repository.RefreshTokenRepository;
@@ -48,23 +49,25 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
 
     @Override
     @Transactional
-    public String verifyAndRotateRefreshToken(String rawToken) {
+    public RotatedRefreshToken verifyAndRotateRefreshToken(String rawToken) {
         String hashedToken = hashToken(rawToken);
 
         RefreshToken refreshToken = refreshTokenRepository.findByTokenHash(hashedToken)
-                .orElseThrow(() -> new RuntimeException("Refresh token not existe"));
+                .orElseThrow(() -> new InvalidRefreshTokenException("Invalid refresh token."));
 
         if (refreshToken.isRevoked()) {
-            throw new RuntimeException("Refresh token revoked");
+            throw new InvalidRefreshTokenException("Refresh token has been revoked.");
         }
 
         if (refreshToken.isExpired()) {
-            throw new RuntimeException("Refresh token expired");
+            throw new InvalidRefreshTokenException("Refresh token has expired.");
         }
 
         refreshToken.setRevoked(true);
 
-        return createRefreshToken(refreshToken.getProfile());
+        Profile profile = refreshToken.getProfile();
+
+        return new RotatedRefreshToken(profile.getEmail(), createRefreshToken(profile));
     }
 
     private String hashToken(String token) {
