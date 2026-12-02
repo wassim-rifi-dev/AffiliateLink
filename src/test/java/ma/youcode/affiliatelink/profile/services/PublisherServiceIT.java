@@ -1,5 +1,6 @@
 package ma.youcode.affiliatelink.profile.services;
 
+import ma.youcode.affiliatelink.profile.model.enums.Role;
 import ma.youcode.affiliatelink.common.enums.Niche;
 import ma.youcode.affiliatelink.common.exception.EmailAlreadyExistsException;
 import ma.youcode.affiliatelink.common.exception.ProfileNotExistException;
@@ -42,6 +43,9 @@ public class PublisherServiceIT {
                 email,
                 "John",
                 "Doe",
+                "Password123",
+                "Password123",
+                Role.PUBLISHER,
                 Niche.TECH,
                 "Tech publisher",
                 "Morocco"

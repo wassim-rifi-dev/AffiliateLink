@@ -19,6 +19,8 @@ public class SecurityConfig {
                 .csrf(CsrfConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                     .requestMatchers("/api/profiles/auth/**").permitAll()
+                    // Spring forwards rethrown errors (e.g. 400 validation) to /error; without this they become 403
+                    .requestMatchers("/error").permitAll()
                     .anyRequest().authenticated()
                 )
                 .build();

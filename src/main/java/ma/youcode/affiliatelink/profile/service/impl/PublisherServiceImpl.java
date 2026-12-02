@@ -11,6 +11,7 @@ import ma.youcode.affiliatelink.profile.dto.request.CreatePublisherRequestDTO;
 import ma.youcode.affiliatelink.profile.dto.response.PublisherResponseDTO;
 import ma.youcode.affiliatelink.profile.mapper.PublisherMapper;
 import ma.youcode.affiliatelink.profile.model.entity.Publisher;
+import ma.youcode.affiliatelink.profile.model.enums.Role;
 import ma.youcode.affiliatelink.profile.repository.PublisherRepository;
 import org.springframework.stereotype.Service;
 
@@ -35,6 +36,21 @@ public class PublisherServiceImpl implements PublisherService {
         Publisher createdPublisher = publisherRepository.save(publisher);
 
         log.info("Publisher profile created: profileId={}, status={}",
+                createdPublisher.getId(), createdPublisher.getStatus());
+
+        return publisherMapper.toResponseDTO(createdPublisher);
+    }
+
+    @Transactional
+    @Override
+    public PublisherResponseDTO registerPublisher(CreatePublisherRequestDTO dto, String encodedPassword) {
+        Publisher publisher = publisherMapper.toEntity(dto);
+        publisher.setRole(Role.PUBLISHER);
+        publisher.setPassword(encodedPassword);
+
+        Publisher createdPublisher = publisherRepository.save(publisher);
+
+        log.info("Publisher profile registered: profileId={}, status={}",
                 createdPublisher.getId(), createdPublisher.getStatus());
 
         return publisherMapper.toResponseDTO(createdPublisher);

@@ -1,8 +1,9 @@
 package ma.youcode.affiliatelink.profile.services;
 
+import ma.youcode.affiliatelink.profile.model.enums.Role;
 import ma.youcode.affiliatelink.common.exception.EmailAlreadyExistsException;
 import ma.youcode.affiliatelink.common.exception.ProfileNotExistException;
-import ma.youcode.affiliatelink.profile.dto.request.CreateAdvertiserRequestDTO;
+import ma.youcode.affiliatelink.security.dto.response.RegisterAdvertiserRequestDTO;
 import ma.youcode.affiliatelink.profile.dto.response.AdvertiserResponseDTO;
 import ma.youcode.affiliatelink.profile.mapper.AdvertiserMapper;
 import ma.youcode.affiliatelink.profile.model.entity.Advertiser;
@@ -40,8 +41,11 @@ public class AdvertiserServiceImplTest {
     void createAdvertiser_shouldReturnResponseDTO_whenEmailDoesNotExist() {
 
         // Arrange
-        CreateAdvertiserRequestDTO requestDTO = new CreateAdvertiserRequestDTO(
+        RegisterAdvertiserRequestDTO requestDTO = new RegisterAdvertiserRequestDTO(
                 "test@email.com",
+                "Password123",
+                "Password123",
+                Role.ADVERTISER,
                 "test",
                 "Technology",
                 "https://test.com"
@@ -82,8 +86,11 @@ public class AdvertiserServiceImplTest {
     void createAdvertiser_shouldThrowEmailAlreadyExistsException_whenEmailExists() {
 
         // Arrange
-        CreateAdvertiserRequestDTO requestDTO = new CreateAdvertiserRequestDTO(
+        RegisterAdvertiserRequestDTO requestDTO = new RegisterAdvertiserRequestDTO(
                 "test@email.com",
+                "Password123",
+                "Password123",
+                Role.ADVERTISER,
                 "test",
                 "Technology",
                 "https://test.com"

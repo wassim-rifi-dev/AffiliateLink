@@ -3,7 +3,7 @@ package ma.youcode.affiliatelink.profile.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import ma.youcode.affiliatelink.profile.dto.request.CreateAdvertiserRequestDTO;
+import ma.youcode.affiliatelink.security.dto.response.RegisterAdvertiserRequestDTO;
 import ma.youcode.affiliatelink.profile.dto.response.AdvertiserResponseDTO;
 import ma.youcode.affiliatelink.profile.service.AdvertiserService;
 import org.springframework.http.ResponseEntity;
@@ -21,7 +21,7 @@ public class AdvertiserController {
     private final AdvertiserService advertiserService;
 
     @PostMapping
-    public ResponseEntity<AdvertiserResponseDTO> createAdvertiser(@Valid @RequestBody CreateAdvertiserRequestDTO dto) {
+    public ResponseEntity<AdvertiserResponseDTO> createAdvertiser(@Valid @RequestBody RegisterAdvertiserRequestDTO dto) {
         log.debug("POST /api/advertisers");
 
         AdvertiserResponseDTO created = advertiserService.createAdvertiser(dto);

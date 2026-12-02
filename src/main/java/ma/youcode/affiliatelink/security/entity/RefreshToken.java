@@ -3,6 +3,7 @@ package ma.youcode.affiliatelink.security.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import ma.youcode.affiliatelink.profile.model.entity.Profile;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
@@ -31,6 +32,7 @@ public class RefreshToken {
     @Column(nullable = false)
     private boolean revoked;
 
-    @Column(nullable = false)
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 }

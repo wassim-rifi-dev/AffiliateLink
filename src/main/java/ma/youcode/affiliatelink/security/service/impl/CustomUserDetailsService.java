@@ -1,4 +1,4 @@
-package ma.youcode.affiliatelink.security.service;
+package ma.youcode.affiliatelink.security.service.impl;
 
 import lombok.AllArgsConstructor;
 import ma.youcode.affiliatelink.common.exception.ProfileNotExistException;

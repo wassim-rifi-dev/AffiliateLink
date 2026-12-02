@@ -1,10 +1,10 @@
-package ma.youcode.affiliatelink.profile.dto.request;
+package ma.youcode.affiliatelink.security.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.*;
 import ma.youcode.affiliatelink.profile.model.enums.Role;
 
-public record CreateAdvertiserRequestDTO(
+public record RegisterAdvertiserRequestDTO(
         @NotBlank(message = "Email is required")
         @Email(message = "Email must be valid")
         @Size(max = 255, message = "Email must not exceed 255 characters")

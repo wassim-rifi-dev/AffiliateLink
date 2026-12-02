@@ -9,6 +9,8 @@ public interface PublisherService {
 
     PublisherResponseDTO createPublisher(CreatePublisherRequestDTO dto);
 
+    PublisherResponseDTO registerPublisher(CreatePublisherRequestDTO dto, String encodedPassword);
+
     List<PublisherResponseDTO> getAllPublisher();
 
     PublisherResponseDTO getPublisherById(Long id);

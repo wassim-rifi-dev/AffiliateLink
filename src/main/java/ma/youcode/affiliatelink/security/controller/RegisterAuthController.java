@@ -2,11 +2,11 @@ package ma.youcode.affiliatelink.security.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import ma.youcode.affiliatelink.profile.dto.request.CreateAdvertiserRequestDTO;
+import ma.youcode.affiliatelink.security.dto.response.RegisterAdvertiserRequestDTO;
 import ma.youcode.affiliatelink.profile.dto.request.CreatePublisherRequestDTO;
-import ma.youcode.affiliatelink.profile.dto.response.AdvertiserResponseDTO;
-import ma.youcode.affiliatelink.profile.dto.response.PublisherResponseDTO;
-import ma.youcode.affiliatelink.profile.service.AuthService;
+import ma.youcode.affiliatelink.security.dto.response.AuthAdvertiserResponseDTO;
+import ma.youcode.affiliatelink.security.service.RegisterService;
+import ma.youcode.affiliatelink.security.dto.response.AuthPublisherResponseDTO;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -21,35 +21,35 @@ import java.net.URI;
 @RequiredArgsConstructor
 public class RegisterAuthController {
 
-    private final AuthService authService;
+    private final RegisterService registerService;
 
     @PostMapping("/advertisers")
-    public ResponseEntity<AdvertiserResponseDTO> registerAdvertiser(
-        @Valid @RequestBody CreateAdvertiserRequestDTO requestDTO
+    public ResponseEntity<AuthAdvertiserResponseDTO> registerAdvertiser(
+        @Valid @RequestBody RegisterAdvertiserRequestDTO requestDTO
     ) {
 
-        AdvertiserResponseDTO responseDTO = authService.registerAdvertiser(requestDTO);
+        AuthAdvertiserResponseDTO responseDTO = registerService.registerAdvertiser(requestDTO);
 
         URI uri = ServletUriComponentsBuilder
                 .fromCurrentContextPath()
                 .path("/api/advertisers/{id}")
-                .buildAndExpand(responseDTO.id())
+                .buildAndExpand(responseDTO.advertiser().id())
                 .toUri();
 
         return ResponseEntity.created(uri).body(responseDTO);
     }
 
     @PostMapping("/publishers")
-    public ResponseEntity<PublisherResponseDTO> registerPublisher(
+    public ResponseEntity<AuthPublisherResponseDTO> registerPublisher(
         @Valid @RequestBody CreatePublisherRequestDTO requestDTO
     ) {
 
-        PublisherResponseDTO responseDTO = authService.registerPublisher(requestDTO);
+        AuthPublisherResponseDTO responseDTO = registerService.registerPublisher(requestDTO);
 
         URI uri = ServletUriComponentsBuilder
                 .fromCurrentContextPath()
                 .path("/api/publishers/{id}")
-                .buildAndExpand(responseDTO.id())
+                .buildAndExpand(responseDTO.publisher().id())
                 .toUri();
 
         return ResponseEntity.created(uri).body(responseDTO);
