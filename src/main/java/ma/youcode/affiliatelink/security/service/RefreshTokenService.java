@@ -7,4 +7,6 @@ public interface RefreshTokenService {
     public String createRefreshToken(Profile profile);
 
     public RotatedRefreshToken verifyAndRotateRefreshToken(String rawToken);
+
+    public void revokeRefreshToken(String rawToken);
 }
