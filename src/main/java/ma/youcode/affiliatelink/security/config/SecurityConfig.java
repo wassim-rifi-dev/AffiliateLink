@@ -24,6 +24,7 @@ public class SecurityConfig {
                 .csrf(CsrfConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                     .requestMatchers("/api/auth/**").permitAll()
+                    .requestMatchers("/api/auth/logout").authenticated()
                     .requestMatchers("/api/advertisers/**").hasRole("ADVERTISER")
                     .requestMatchers("/api/publishers/**").hasRole("PUBLISHER")
                     .requestMatchers("/api/admins/**").hasRole("ADMIN")

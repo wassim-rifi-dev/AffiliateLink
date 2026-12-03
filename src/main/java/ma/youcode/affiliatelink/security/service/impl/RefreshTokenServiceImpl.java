@@ -64,10 +64,23 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         }
 
         refreshToken.setRevoked(true);
+        refreshTokenRepository.save(refreshToken);
 
         Profile profile = refreshToken.getProfile();
 
         return new RotatedRefreshToken(profile.getEmail(), createRefreshToken(profile));
+    }
+
+    @Override
+    @Transactional
+    public void revokeRefreshToken(String rawToken) {
+        String hashedToken = hashToken(rawToken);
+
+        RefreshToken refreshToken = refreshTokenRepository.findByTokenHash(hashedToken)
+                .orElseThrow(() -> new InvalidRefreshTokenException("Invalid refresh token."));
+
+        refreshToken.setRevoked(true);
+        refreshTokenRepository.save(refreshToken);
     }
 
     private String hashToken(String token) {
