@@ -17,6 +17,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -30,6 +31,7 @@ public class OfferController {
     private final OfferService offerService;
     private final CampaignService campaignService;
 
+    @PreAuthorize("hasRole('ADVERTISER')")
     @PostMapping
     public ResponseEntity<OfferResponseDTO> createOffer(@Valid @RequestBody CreateOfferRequestDTO dto) {
         log.debug("POST /api/offers: advertiserId={}, niche={}", dto.advertiserId(), dto.niche());
@@ -45,6 +47,7 @@ public class OfferController {
         return ResponseEntity.created(uri).body(created);
     }
 
+    @PreAuthorize("hasAnyRole('ADVERTISER', 'PUBLISHER', 'ADMIN')")
     @GetMapping
     public ResponseEntity<PagedModel<OfferResponseDTO>> searchOffers(
             @RequestParam(required = false) Niche niche,
@@ -61,6 +64,7 @@ public class OfferController {
         return ResponseEntity.ok(new PagedModel<>(offerService.searchOffers(criteria, pageable)));
     }
 
+    @PreAuthorize("hasAnyRole('ADVERTISER', 'PUBLISHER', 'ADMIN')")
     @GetMapping("/{id}")
     public ResponseEntity<OfferResponseDTO> getOfferById(@PathVariable Long id) {
         log.debug("GET /api/offers/{}", id);
@@ -70,6 +74,7 @@ public class OfferController {
         return ResponseEntity.ok(response);
     }
 
+    @PreAuthorize("hasRole('ADVERTISER')")
     @PutMapping("/{id}")
     public ResponseEntity<OfferResponseDTO> updateOffer(
             @PathVariable Long id,
@@ -82,6 +87,7 @@ public class OfferController {
         return ResponseEntity.ok(updated);
     }
 
+    @PreAuthorize("hasRole('ADVERTISER')")
     @PostMapping("/{id}/campaigns")
     public ResponseEntity<CampaignResponseDTO> createCampaign(
             @PathVariable Long id,

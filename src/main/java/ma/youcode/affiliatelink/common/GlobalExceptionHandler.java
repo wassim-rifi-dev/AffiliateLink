@@ -16,6 +16,7 @@ import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageConversionException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.BindException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -202,6 +203,20 @@ public class GlobalExceptionHandler {
         log.warn("400 Validation failed: errorCount={}, fields={}", exception.getErrorCount(), fields);
 
         throw exception;
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail handleAccessDenied(AccessDeniedException exception) {
+        log.warn("403 Access denied: {}", exception.getMessage());
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.FORBIDDEN,
+                "You do not have permission to perform this action"
+        );
+
+        problem.setTitle("Forbidden");
+
+        return problem;
     }
 
     /**
