@@ -28,23 +28,6 @@ public class AdvertiserServiceImpl implements AdvertiserService {
 
     @Transactional
     @Override
-    public AdvertiserResponseDTO createAdvertiser(RegisterAdvertiserRequestDTO dto) {
-        if (advertiserRepository.existsByEmail(dto.email())) {
-            throw new EmailAlreadyExistsException("Email already existe.");
-        }
-
-        Advertiser advertiser = advertiserMapper.toEntity(dto);
-
-        Advertiser createdAdvertiser = advertiserRepository.save(advertiser);
-
-        log.info("Advertiser profile created: profileId={}, status={}",
-                createdAdvertiser.getId(), createdAdvertiser.getStatus());
-
-        return advertiserMapper.toResponseDTO(createdAdvertiser);
-    }
-
-    @Transactional
-    @Override
     public AdvertiserResponseDTO registerAdvertiser(RegisterAdvertiserRequestDTO dto, String encodedPassword) {
         Advertiser advertiser = advertiserMapper.toEntity(dto);
         advertiser.setRole(Role.ADVERTISER);

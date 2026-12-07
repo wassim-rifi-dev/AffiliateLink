@@ -7,7 +7,6 @@ import java.util.List;
 
 public interface PublisherService {
 
-    PublisherResponseDTO createPublisher(CreatePublisherRequestDTO dto);
 
     PublisherResponseDTO registerPublisher(CreatePublisherRequestDTO dto, String encodedPassword);
 
