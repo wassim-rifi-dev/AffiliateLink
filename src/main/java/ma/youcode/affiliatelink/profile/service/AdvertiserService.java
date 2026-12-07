@@ -7,7 +7,6 @@ import java.util.List;
 
 public interface AdvertiserService {
 
-    AdvertiserResponseDTO createAdvertiser(RegisterAdvertiserRequestDTO dto);
 
     AdvertiserResponseDTO registerAdvertiser(RegisterAdvertiserRequestDTO dto, String encodedPassword);
 

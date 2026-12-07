@@ -26,23 +26,6 @@ public class PublisherServiceImpl implements PublisherService {
 
     @Transactional
     @Override
-    public PublisherResponseDTO createPublisher(CreatePublisherRequestDTO dto) {
-        if (publisherRepository.existsByEmail(dto.email())) {
-            throw new EmailAlreadyExistsException("Email already existe.");
-        }
-
-        Publisher publisher = publisherMapper.toEntity(dto);
-
-        Publisher createdPublisher = publisherRepository.save(publisher);
-
-        log.info("Publisher profile created: profileId={}, status={}",
-                createdPublisher.getId(), createdPublisher.getStatus());
-
-        return publisherMapper.toResponseDTO(createdPublisher);
-    }
-
-    @Transactional
-    @Override
     public PublisherResponseDTO registerPublisher(CreatePublisherRequestDTO dto, String encodedPassword) {
         Publisher publisher = publisherMapper.toEntity(dto);
         publisher.setRole(Role.PUBLISHER);
