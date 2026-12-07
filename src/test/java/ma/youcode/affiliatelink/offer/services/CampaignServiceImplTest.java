@@ -17,6 +17,9 @@ import ma.youcode.affiliatelink.offer.repository.CampaignRepository;
 import ma.youcode.affiliatelink.offer.repository.OfferRepository;
 import ma.youcode.affiliatelink.offer.service.impl.CampaignServiceImpl;
 import ma.youcode.affiliatelink.profile.ProfileApi;
+import ma.youcode.affiliatelink.profile.model.entity.Advertiser;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -499,5 +502,31 @@ public class CampaignServiceImplTest {
         // Verify
         verify(campaignRepository).findById(1L);
         verify(campaignRepository, never()).save(any(Campaign.class));
+    }
+
+    @Test
+    void updateStatus_shouldThrow_whenAdvertiserIsSuspended() {
+        Advertiser advertiser = Advertiser.builder().id(1L).email("adv@test.com").build();
+        Offer offer = new Offer(1L, "Test Offer", "Test description", "https://test.com", Niche.TECH);
+        Campaign campaign = newCampaign("Paused Campaign");
+        offer.addCampaign(campaign);
+        campaign.transitionTo(CampaignStatus.ACTIVE, LocalDate.now());
+        campaign.pause();
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("adv@test.com", null, List.of()));
+        try {
+            when(profileApi.findProfileByEmail("adv@test.com")).thenReturn(Optional.of(advertiser));
+            when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaign));
+            when(profileApi.isActiveAdvertiser(1L)).thenReturn(false);
+
+            BusinessRuleException exception = assertThrows(BusinessRuleException.class,
+                    () -> campaignService.updateStatus(1L, new UpdateCampaignStatusRequestDTO(CampaignStatus.ACTIVE)));
+
+            assertEquals("Advertiser must be active to change a campaign status", exception.getMessage());
+            assertEquals(CampaignStatus.PAUSED, campaign.getStatus());
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 }

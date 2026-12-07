@@ -34,7 +34,7 @@ public class OfferController {
     @PreAuthorize("hasRole('ADVERTISER')")
     @PostMapping
     public ResponseEntity<OfferResponseDTO> createOffer(@Valid @RequestBody CreateOfferRequestDTO dto) {
-        log.debug("POST /api/offers: advertiserId={}, niche={}", dto.advertiserId(), dto.niche());
+        log.debug("POST /api/offers");
 
         OfferResponseDTO created = offerService.createOffer(dto);
 

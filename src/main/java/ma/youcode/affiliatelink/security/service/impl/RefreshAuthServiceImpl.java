@@ -2,6 +2,7 @@ package ma.youcode.affiliatelink.security.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import ma.youcode.affiliatelink.common.exception.InvalidRefreshTokenException;
 import ma.youcode.affiliatelink.security.dto.RotatedRefreshToken;
 import ma.youcode.affiliatelink.security.dto.request.RefreshTokenRequestDTO;
 import ma.youcode.affiliatelink.security.dto.response.AuthTokenResponseDTO;
@@ -24,11 +25,16 @@ public class RefreshAuthServiceImpl implements RefreshAuthService {
     private final UserDetailsService userDetailsService;
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
     public AuthTokenResponseDTO refresh(RefreshTokenRequestDTO requestDTO) {
         RotatedRefreshToken rotated = refreshTokenService.verifyAndRotateRefreshToken(requestDTO.refreshToken());
 
         UserDetails userDetails = userDetailsService.loadUserByUsername(rotated.email());
+
+        if (!userDetails.isEnabled() || !userDetails.isAccountNonLocked()) {
+            log.warn("Refresh rejected: account is not active");
+            throw new InvalidRefreshTokenException("Account is not active.");
+        }
 
         log.info("Tokens refreshed via refresh token rotation");
 
