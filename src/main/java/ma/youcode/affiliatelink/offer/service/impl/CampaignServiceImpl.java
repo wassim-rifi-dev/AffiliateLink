@@ -105,6 +105,12 @@ public class CampaignServiceImpl implements CampaignService {
             throw new AdvertiserDoesNotOwnOfferException("This advertiser don't have access for this offer.");
         }
 
+        if (!profileApi.isActiveAdvertiser(profile.getId())) {
+            log.warn("Campaign status update rejected: advertiser not active, campaignId={}, advertiserId={}",
+                    id, profile.getId());
+            throw new BusinessRuleException("Advertiser must be active to change a campaign status");
+        }
+
         CampaignStatus previousStatus = campaign.getStatus();
 
         try {

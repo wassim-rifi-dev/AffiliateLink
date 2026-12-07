@@ -52,6 +52,32 @@ class RefreshAuthServiceImplTest {
     }
 
     @Test
+    void refresh_withDisabledAccount_issuesNoAccessToken() {
+        UserDetails userDetails = User.withUsername(EMAIL).password("encoded").roles(Role.ADMIN.name())
+                .disabled(true).build();
+        when(refreshTokenService.verifyAndRotateRefreshToken("old-refresh"))
+                .thenReturn(new RotatedRefreshToken(EMAIL, "new-refresh"));
+        when(userDetailsService.loadUserByUsername(EMAIL)).thenReturn(userDetails);
+
+        assertThrows(InvalidRefreshTokenException.class,
+                () -> refreshAuthService.refresh(new RefreshTokenRequestDTO("old-refresh")));
+        verify(jwtService, never()).generateAccessToken(any());
+    }
+
+    @Test
+    void refresh_withLockedAccount_issuesNoAccessToken() {
+        UserDetails userDetails = User.withUsername(EMAIL).password("encoded").roles(Role.ADMIN.name())
+                .accountLocked(true).build();
+        when(refreshTokenService.verifyAndRotateRefreshToken("old-refresh"))
+                .thenReturn(new RotatedRefreshToken(EMAIL, "new-refresh"));
+        when(userDetailsService.loadUserByUsername(EMAIL)).thenReturn(userDetails);
+
+        assertThrows(InvalidRefreshTokenException.class,
+                () -> refreshAuthService.refresh(new RefreshTokenRequestDTO("old-refresh")));
+        verify(jwtService, never()).generateAccessToken(any());
+    }
+
+    @Test
     void refresh_withInvalidToken_propagatesExceptionAndIssuesNoAccessToken() {
         when(refreshTokenService.verifyAndRotateRefreshToken("bad"))
                 .thenThrow(new InvalidRefreshTokenException("Invalid refresh token."));

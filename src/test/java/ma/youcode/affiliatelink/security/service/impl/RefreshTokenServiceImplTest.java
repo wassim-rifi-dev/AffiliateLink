@@ -3,6 +3,7 @@ package ma.youcode.affiliatelink.security.service.impl;
 import ma.youcode.affiliatelink.common.exception.InvalidRefreshTokenException;
 import ma.youcode.affiliatelink.profile.model.entity.Admin;
 import ma.youcode.affiliatelink.profile.model.entity.Profile;
+import ma.youcode.affiliatelink.profile.model.enums.ProfileStatus;
 import ma.youcode.affiliatelink.profile.model.enums.Role;
 import ma.youcode.affiliatelink.security.dto.RotatedRefreshToken;
 import ma.youcode.affiliatelink.security.entity.RefreshToken;
@@ -34,13 +35,21 @@ class RefreshTokenServiceImplTest {
     private RefreshTokenServiceImpl refreshTokenService;
 
     private Profile profile() {
-        return Admin.builder().id(1L).email(EMAIL).password("encoded").role(Role.ADMIN).build();
+        return profile(ProfileStatus.ACTIVE);
+    }
+
+    private Profile profile(ProfileStatus status) {
+        return Admin.builder().id(1L).email(EMAIL).password("encoded").role(Role.ADMIN).status(status).build();
     }
 
     private RefreshToken storedToken(boolean revoked, LocalDateTime expiresAt) {
+        return storedToken(revoked, expiresAt, ProfileStatus.ACTIVE);
+    }
+
+    private RefreshToken storedToken(boolean revoked, LocalDateTime expiresAt, ProfileStatus status) {
         return RefreshToken.builder()
                 .tokenHash("hash")
-                .profile(profile())
+                .profile(profile(status))
                 .revoked(revoked)
                 .expiresAt(expiresAt)
                 .build();
@@ -70,7 +79,32 @@ class RefreshTokenServiceImplTest {
         assertEquals(EMAIL, result.email());
         assertNotNull(result.refreshToken());
         assertNotEquals("raw-token", result.refreshToken());
-        verify(refreshTokenRepository).save(any(RefreshToken.class));
+        verify(refreshTokenRepository).save(stored);
+        verify(refreshTokenRepository, times(2)).save(any(RefreshToken.class));
+    }
+
+    @Test
+    void verifyAndRotate_withSuspendedProfile_revokesTokenAndIssuesNoNewOne() {
+        RefreshToken stored = storedToken(false, LocalDateTime.now().plusDays(1), ProfileStatus.SUSPENDED);
+        when(refreshTokenRepository.findByTokenHash(anyString())).thenReturn(Optional.of(stored));
+
+        assertThrows(InvalidRefreshTokenException.class,
+                () -> refreshTokenService.verifyAndRotateRefreshToken("raw-token"));
+
+        assertTrue(stored.isRevoked());
+        verify(refreshTokenRepository, times(1)).save(stored);
+    }
+
+    @Test
+    void verifyAndRotate_withPendingProfile_revokesTokenAndIssuesNoNewOne() {
+        RefreshToken stored = storedToken(false, LocalDateTime.now().plusDays(1), ProfileStatus.PENDING);
+        when(refreshTokenRepository.findByTokenHash(anyString())).thenReturn(Optional.of(stored));
+
+        assertThrows(InvalidRefreshTokenException.class,
+                () -> refreshTokenService.verifyAndRotateRefreshToken("raw-token"));
+
+        assertTrue(stored.isRevoked());
+        verify(refreshTokenRepository, times(1)).save(stored);
     }
 
     @Test

@@ -3,6 +3,7 @@ package ma.youcode.affiliatelink.security.service.impl;
 import lombok.AllArgsConstructor;
 import ma.youcode.affiliatelink.common.exception.ProfileNotExistException;
 import ma.youcode.affiliatelink.profile.model.entity.Profile;
+import ma.youcode.affiliatelink.profile.model.enums.ProfileStatus;
 import ma.youcode.affiliatelink.profile.repository.ProfileRepository;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -23,7 +24,9 @@ public class CustomUserDetailsService  implements UserDetailsService {
         return User
                 .withUsername(profile.getEmail())
                 .password(profile.getPassword())
-                .roles(profile.getRole().name())
+                .authorities(profile.getRole().name())
+                .disabled(profile.getStatus() != ProfileStatus.ACTIVE)
+                .accountLocked(profile.getStatus() == ProfileStatus.SUSPENDED)
                 .build();
     }
 }
