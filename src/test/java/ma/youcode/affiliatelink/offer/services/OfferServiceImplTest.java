@@ -210,7 +210,7 @@ public class OfferServiceImplTest {
         when(profileApi.advertiserExists(1L)).thenReturn(true);
         when(profileApi.isActiveAdvertiser(1L)).thenReturn(true);
         when(tagRepository.findByNameIn(Set.of("java", "spring"))).thenReturn(List.of(existingTag));
-        when(tagRepository.save(any(Tag.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(tagRepository.findByNameIn(Set.of("spring"))).thenReturn(List.of(new Tag("spring")));
         when(offerRepository.save(any(Offer.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
@@ -226,8 +226,8 @@ public class OfferServiceImplTest {
 
         // Verify
         verify(tagRepository).findByNameIn(Set.of("java", "spring"));
-        verify(tagRepository, times(1)).save(any(Tag.class));
-        verify(tagRepository).save(argThat(tag -> tag.getName().equals("spring")));
+        verify(tagRepository, times(1)).insertIfAbsent(anyString());
+        verify(tagRepository).insertIfAbsent("spring");
     }
 
     @ParameterizedTest
@@ -341,8 +341,7 @@ public class OfferServiceImplTest {
                 .build();
 
         when(offerRepository.findById(1L)).thenReturn(Optional.of(offer));
-        when(tagRepository.findByNameIn(Set.of("new"))).thenReturn(List.of());
-        when(tagRepository.save(any(Tag.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(tagRepository.findByNameIn(Set.of("new"))).thenReturn(List.of(), List.of(new Tag("new")));
         when(offerRepository.save(offer)).thenReturn(offer);
         when(offerMapper.toResponseDTO(offer)).thenReturn(responseDTO);
 
@@ -361,8 +360,8 @@ public class OfferServiceImplTest {
 
         // Verify
         verify(offerRepository).findById(1L);
-        verify(tagRepository).findByNameIn(Set.of("new"));
-        verify(tagRepository).save(argThat(tag -> tag.getName().equals("new")));
+        verify(tagRepository, times(2)).findByNameIn(Set.of("new"));
+        verify(tagRepository).insertIfAbsent("new");
         verify(offerRepository).save(offer);
         verify(offerMapper).toResponseDTO(offer);
     }
@@ -560,7 +559,7 @@ public class OfferServiceImplTest {
 
         when(offerRepository.findById(1L)).thenReturn(Optional.of(offer));
         when(tagRepository.findByNameIn(Set.of("java", "spring"))).thenReturn(List.of(existingTag));
-        when(tagRepository.save(any(Tag.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(tagRepository.findByNameIn(Set.of("spring"))).thenReturn(List.of(new Tag("spring")));
         when(offerRepository.save(offer)).thenReturn(offer);
 
         // Act
@@ -572,8 +571,8 @@ public class OfferServiceImplTest {
 
         // Verify
         verify(tagRepository).findByNameIn(Set.of("java", "spring"));
-        verify(tagRepository, times(1)).save(any(Tag.class));
-        verify(tagRepository).save(argThat(tag -> tag.getName().equals("spring")));
+        verify(tagRepository, times(1)).insertIfAbsent(anyString());
+        verify(tagRepository).insertIfAbsent("spring");
         verify(offerRepository).save(offer);
     }
 
@@ -607,7 +606,7 @@ public class OfferServiceImplTest {
 
         // Verify
         verify(tagRepository).findByNameIn(Set.of("java", "spring boot"));
-        verify(tagRepository, never()).save(any(Tag.class));
+        verify(tagRepository, never()).insertIfAbsent(anyString());
     }
 
     @Test

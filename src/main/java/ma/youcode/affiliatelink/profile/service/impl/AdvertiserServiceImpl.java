@@ -4,6 +4,7 @@ import ma.youcode.affiliatelink.profile.service.AdvertiserService;
 
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import ma.youcode.affiliatelink.common.exception.CompanyNameAlreadyExistsException;
 import ma.youcode.affiliatelink.common.exception.EmailAlreadyExistsException;
 import ma.youcode.affiliatelink.common.exception.ProfileNotExistException;
 import ma.youcode.affiliatelink.security.dto.response.RegisterAdvertiserRequestDTO;
@@ -29,6 +30,10 @@ public class AdvertiserServiceImpl implements AdvertiserService {
     @Transactional
     @Override
     public AdvertiserResponseDTO registerAdvertiser(RegisterAdvertiserRequestDTO dto, String encodedPassword) {
+        if (advertiserRepository.existsByCompanyName(dto.companyName())) {
+            throw new CompanyNameAlreadyExistsException("Company name already exist.");
+        }
+
         Advertiser advertiser = advertiserMapper.toEntity(dto);
         advertiser.setRole(Role.ADVERTISER);
         advertiser.setPassword(encodedPassword);
