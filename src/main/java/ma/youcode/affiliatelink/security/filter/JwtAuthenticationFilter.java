@@ -67,7 +67,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 }
             }
-        } catch (JwtException | UsernameNotFoundException | ProfileNotExistException e) {
+        } catch (JwtException | IllegalArgumentException | UsernameNotFoundException | ProfileNotExistException e) {
+            // Invalid/empty token or user no longer exists: stay anonymous so the
+            // authentication entry point answers 401 instead of a 500.
             SecurityContextHolder.clearContext();
         }
 

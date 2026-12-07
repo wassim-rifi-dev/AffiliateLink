@@ -1,6 +1,7 @@
 package ma.youcode.affiliatelink.security.filter;
 
 import jakarta.servlet.FilterChain;
+import ma.youcode.affiliatelink.common.exception.ProfileNotExistException;
 import ma.youcode.affiliatelink.security.service.JwtService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -78,6 +79,35 @@ class JwtAuthenticationFilterTest {
 
         assertNull(SecurityContextHolder.getContext().getAuthentication());
         verify(jwtService, never()).isTokenValid(any(), any());
+        verify(filterChain).doFilter(request, response);
+    }
+
+    @Test
+    void deletedUser_withValidToken_isNotAuthenticated_andDoesNotThrow() throws Exception {
+        when(jwtService.extractUsername(TOKEN)).thenReturn(EMAIL);
+        when(userDetailsService.loadUserByUsername(EMAIL))
+                .thenThrow(new ProfileNotExistException("Profile not exist with username=" + EMAIL));
+
+        MockHttpServletRequest request = requestWithToken();
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        filter.doFilter(request, response, filterChain);
+
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+        verify(filterChain).doFilter(request, response);
+    }
+
+    @Test
+    void emptyBearerToken_isNotAuthenticated_andDoesNotThrow() throws Exception {
+        when(jwtService.extractUsername("")).thenThrow(new IllegalArgumentException("CharSequence cannot be null or empty."));
+
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/campaigns");
+        request.setServletPath("/api/campaigns");
+        request.addHeader("Authorization", "Bearer ");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        filter.doFilter(request, response, filterChain);
+
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+        verify(userDetailsService, never()).loadUserByUsername(any());
         verify(filterChain).doFilter(request, response);
     }
 
