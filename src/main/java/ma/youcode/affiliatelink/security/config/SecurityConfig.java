@@ -39,7 +39,7 @@ public class SecurityConfig {
                     .requestMatchers("/api/auth/logout").authenticated()
                     .requestMatchers("/api/advertisers/**").hasRole("ADVERTISER")
                     .requestMatchers("/api/publishers/**").hasRole("PUBLISHER")
-                    .requestMatchers("/api/admins/**").hasRole("ADMIN")
+                    .requestMatchers("/api/admin/**").hasRole("ADMIN")
                     .anyRequest().authenticated()
                 )
                 .sessionManagement(session ->
