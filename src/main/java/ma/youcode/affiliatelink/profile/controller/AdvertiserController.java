@@ -20,15 +20,6 @@ import java.util.List;
 public class AdvertiserController {
     private final AdvertiserService advertiserService;
 
-    @GetMapping
-    public ResponseEntity<List<AdvertiserResponseDTO>> getAllAdvertisers() {
-        log.debug("GET /api/advertisers");
-
-        List<AdvertiserResponseDTO> advertisers = advertiserService.getAllAdvertisers();
-
-        return ResponseEntity.ok(advertisers);
-    }
-
     @GetMapping("/{id}")
     public ResponseEntity<AdvertiserResponseDTO> getAdvertiserById(@PathVariable Long id) {
         log.debug("GET /api/advertisers/{}", id);
