@@ -36,8 +36,8 @@ public class SecurityConfig {
                 .formLogin(FormLoginConfigurer::disable)
                 .httpBasic(HttpBasicConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
-                    .requestMatchers("/api/auth/**").permitAll()
                     .requestMatchers("/api/auth/logout").authenticated()
+                    .requestMatchers("/api/auth/**").permitAll()
                     .requestMatchers("/api/advertisers/**").hasRole("ADVERTISER")
                     .requestMatchers("/api/publishers/**").hasRole("PUBLISHER")
                     .requestMatchers("/api/admin/**").hasRole("ADMIN")
