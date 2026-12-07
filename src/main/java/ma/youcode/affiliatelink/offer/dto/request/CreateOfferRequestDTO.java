@@ -10,10 +10,6 @@ import ma.youcode.affiliatelink.common.enums.Niche;
 import java.util.Set;
 
 public record CreateOfferRequestDTO(
-        @NotNull(message = "Advertiser id is required")
-        @Positive(message = "Advertiser id must be positive")
-        Long advertiserId,
-
         @NotBlank(message = "Title is required")
         @Size(max = 255, message = "Title must not exceed 255 characters")
         String title,

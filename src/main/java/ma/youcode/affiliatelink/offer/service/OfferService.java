@@ -8,12 +8,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 public interface OfferService {
+    public OfferResponseDTO createOffer(CreateOfferRequestDTO dto);
 
-    OfferResponseDTO createOffer(CreateOfferRequestDTO dto);
+    public OfferResponseDTO getOfferById(Long id);
 
-    OfferResponseDTO getOfferById(Long id);
+    public OfferResponseDTO updateOffer(Long id, UpdateOfferRequestDTO dto);
 
-    OfferResponseDTO updateOffer(Long id, UpdateOfferRequestDTO dto);
-
-    Page<OfferResponseDTO> searchOffers(OfferSearchCriteria criteria, Pageable pageable);
+    public Page<OfferResponseDTO> searchOffers(OfferSearchCriteria criteria, Pageable pageable);
 }
