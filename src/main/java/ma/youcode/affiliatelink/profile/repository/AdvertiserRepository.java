@@ -5,4 +5,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AdvertiserRepository extends JpaRepository<Advertiser , Long> {
     boolean existsByEmail(String email);
+
+    boolean existsByCompanyName(String companyName);
 }

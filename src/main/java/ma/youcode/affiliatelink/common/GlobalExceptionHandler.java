@@ -3,6 +3,7 @@ package ma.youcode.affiliatelink.common;
 import lombok.extern.slf4j.Slf4j;
 import ma.youcode.affiliatelink.common.exception.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exception.CampaignNotFoundException;
+import ma.youcode.affiliatelink.common.exception.CompanyNameAlreadyExistsException;
 import ma.youcode.affiliatelink.common.exception.EmailAlreadyExistsException;
 import ma.youcode.affiliatelink.common.exception.InvalidCredentialsException;
 import ma.youcode.affiliatelink.common.exception.InvalidRefreshTokenException;
@@ -12,6 +13,7 @@ import ma.youcode.affiliatelink.common.exception.OfferNotFoundException;
 import ma.youcode.affiliatelink.common.exception.ProfileNotExistException;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -43,6 +45,39 @@ public class GlobalExceptionHandler {
         );
 
         problem.setTitle("Email already exists");
+
+        return problem;
+    }
+
+    @ExceptionHandler(CompanyNameAlreadyExistsException.class)
+    public ProblemDetail handleCompanyNameAlreadyExists(CompanyNameAlreadyExistsException exception) {
+        log.warn("409 Company name already exists: advertiser registration rejected");
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                exception.getMessage()
+        );
+
+        problem.setTitle("Company name already exists");
+
+        return problem;
+    }
+
+    /**
+     * A UNIQUE (or other integrity) constraint rejected the write: typically a duplicate that
+     * slipped past the "exists" pre-checks because of a concurrent request (same e-mail,
+     * same company name...). The SQL detail is logged but never returned to the client.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException exception) {
+        log.warn("409 Data integrity violation: {}", exception.getMostSpecificCause().getClass().getSimpleName());
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                "The request conflicts with an existing resource"
+        );
+
+        problem.setTitle("Resource conflict");
 
         return problem;
     }

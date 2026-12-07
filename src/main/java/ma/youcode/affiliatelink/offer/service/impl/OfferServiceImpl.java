@@ -160,10 +160,16 @@ public class OfferServiceImpl implements OfferService {
                 .map(Tag::getName)
                 .collect(Collectors.toSet());
 
-        normalizedNames.stream()
+        Set<String> missingNames = normalizedNames.stream()
                 .filter(name -> !existingNames.contains(name))
-                .map(name -> tagRepository.save(new Tag(name)))
-                .forEach(tags::add);
+                .collect(Collectors.toSet());
+
+        if (missingNames.isEmpty()) {
+            return tags;
+        }
+
+        missingNames.forEach(tagRepository::insertIfAbsent);
+        tags.addAll(tagRepository.findByNameIn(missingNames));
 
         return tags;
     }

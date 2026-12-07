@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import ma.youcode.affiliatelink.common.enums.Niche;
 import ma.youcode.affiliatelink.common.exception.BusinessRuleException;
+import ma.youcode.affiliatelink.common.exception.OfferHasActiveCampaignException;
 import ma.youcode.affiliatelink.offer.model.enums.CampaignStatus;
 
 import java.time.LocalDate;
@@ -88,9 +89,15 @@ public class Offer {
         if (campaign.getOffer() != this) {
             throw new BusinessRuleException("The campaign does not belong to this offer");
         }
+
+        if (hasActiveCampaign()) {
+            throw new OfferHasActiveCampaignException("This offer has an active campaign.");
+        }
+
         campaigns.stream()
                 .filter(c -> c != campaign && c.getStatus() == CampaignStatus.ACTIVE)
                 .forEach(Campaign::pause);
+
         campaign.activate(today);
     }
 
@@ -100,5 +107,10 @@ public class Offer {
 
     public Set<Tag> getTags() {
         return Collections.unmodifiableSet(tags);
+    }
+
+    public boolean hasActiveCampaign() {
+        return campaigns.stream()
+                .anyMatch(campaign -> campaign.getStatus() == CampaignStatus.ACTIVE);
     }
 }
