@@ -13,6 +13,11 @@ import ma.youcode.affiliatelink.offer.model.enums.CampaignStatus;
 import ma.youcode.affiliatelink.offer.model.enums.PayoutModel;
 import ma.youcode.affiliatelink.offer.service.CampaignService;
 import ma.youcode.affiliatelink.offer.service.OfferService;
+import ma.youcode.affiliatelink.security.config.SecurityConfig;
+import ma.youcode.affiliatelink.security.service.JwtService;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,11 +47,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@Import(SecurityConfig.class)
+@WithMockUser(roles = "ADVERTISER")
 @WebMvcTest(controllers = OfferController.class, properties = "spring.docker.compose.enabled=false")
 public class OfferControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private JwtService jwtService;
+
+    @MockitoBean
+    private UserDetailsService userDetailsService;
 
     @MockitoBean
     private OfferService offerService;
@@ -342,5 +355,74 @@ public class OfferControllerTest {
 
         // Verify
         verify(campaignService).createCampaign(eq(1L), any(CreateCampaignRequestDTO.class));
+    }
+
+    @Test
+    @WithMockUser(roles = "PUBLISHER")
+    void createOffer_shouldReturn403_whenUserIsNotAdvertiser() throws Exception {
+        mockMvc.perform(post("/api/offers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "advertiserId": 1,
+                                  "title": "Test Offer",
+                                  "description": "Test description",
+                                  "landingUrl": "https://test.com",
+                                  "niche": "TECH",
+                                  "tags": ["java"]
+                                }
+                                """))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(offerService);
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void updateOffer_shouldReturn403_whenUserIsNotAdvertiser() throws Exception {
+        mockMvc.perform(put("/api/offers/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "title": "New Offer",
+                                  "description": "New description",
+                                  "landingUrl": "https://new.com",
+                                  "niche": "GAMING",
+                                  "tags": ["java"]
+                                }
+                                """))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(offerService);
+    }
+
+    @Test
+    @WithMockUser(roles = "PUBLISHER")
+    void createCampaign_shouldReturn403_whenUserIsNotAdvertiser() throws Exception {
+        mockMvc.perform(post("/api/offers/1/campaigns")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Test Campaign",
+                                  "startDate": "2027-01-01",
+                                  "endDate": "2027-02-01",
+                                  "budget": 1000,
+                                  "payoutModel": "CPC",
+                                  "payoutValue": 2
+                                }
+                                """))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(campaignService);
+    }
+
+    @Test
+    @WithMockUser(roles = "PUBLISHER")
+    void getOfferById_shouldReturn200_whenUserIsPublisher() throws Exception {
+        when(offerService.getOfferById(1L)).thenReturn(OfferResponseDTO.builder().id(1L).build());
+
+        mockMvc.perform(get("/api/offers/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1));
     }
 }

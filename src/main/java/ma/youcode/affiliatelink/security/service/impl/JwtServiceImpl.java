@@ -1,5 +1,6 @@
 package ma.youcode.affiliatelink.security.service.impl;
 
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import ma.youcode.affiliatelink.security.service.JwtService;
@@ -40,6 +41,18 @@ public class JwtServiceImpl implements JwtService {
                 .parseSignedClaims(token)
                 .getPayload()
                 .getSubject();
+    }
+
+    @Override
+    public boolean isTokenValid(String token, UserDetails userDetails) {
+        Claims claims = Jwts.parser()
+                .verifyWith(getSigningKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+
+        return claims.getSubject().equals(userDetails.getUsername()) &&
+                claims.getExpiration().after(new Date());
     }
 
     private SecretKey getSigningKey() {

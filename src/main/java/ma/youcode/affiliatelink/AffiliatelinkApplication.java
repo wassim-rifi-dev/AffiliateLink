@@ -9,5 +9,4 @@ public class AffiliatelinkApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(AffiliatelinkApplication.class, args);
 	}
-
 }

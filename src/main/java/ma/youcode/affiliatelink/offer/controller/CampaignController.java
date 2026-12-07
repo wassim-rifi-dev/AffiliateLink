@@ -12,6 +12,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @Slf4j
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 public class CampaignController {
     private final CampaignService campaignService;
 
+    @PreAuthorize("hasAnyRole('ADVERTISER', 'PUBLISHER', 'ADMIN')")
     @GetMapping
     public ResponseEntity<PagedModel<CampaignResponseDTO>> getCampaigns(
             @RequestParam(required = false) CampaignStatus status,
@@ -32,6 +34,7 @@ public class CampaignController {
         return ResponseEntity.ok(new PagedModel<>(campaignService.getCampaigns(status, pageable)));
     }
 
+    @PreAuthorize("hasAnyRole('ADVERTISER', 'ADMIN')")
     @PatchMapping("/{id}/status")
     public ResponseEntity<Void> updateStatus(
             @PathVariable Long id,
