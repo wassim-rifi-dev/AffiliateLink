@@ -29,7 +29,9 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 import jakarta.servlet.ServletException;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @RestControllerAdvice
@@ -229,15 +231,29 @@ public class GlobalExceptionHandler {
      * so Spring keeps producing the exact same 400 response as before.
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public void handleValidation(MethodArgumentNotValidException exception) throws MethodArgumentNotValidException {
-        List<String> fields = exception.getFieldErrors().stream()
-                .map(error -> error.getField())
-                .distinct()
-                .toList();
+    public ProblemDetail handleValidationException(MethodArgumentNotValidException exception) {
+        log.warn("400 Bad Request: Validation failed");
 
-        log.warn("400 Validation failed: errorCount={}, fields={}", exception.getErrorCount(), fields);
+        ProblemDetail problem = ProblemDetail.forStatus(
+                HttpStatus.BAD_REQUEST
+        );
 
-        throw exception;
+        problem.setTitle("Validation failed");
+
+        Map<String , String> errors = new HashMap<>();
+
+        exception.getBindingResult()
+                .getFieldErrors()
+                .forEach(error ->
+                        errors.put(
+                                error.getField(),
+                                error.getDefaultMessage()
+                        )
+                );
+
+        problem.setProperty("errors", errors);
+
+        return problem;
     }
 
     @ExceptionHandler(AccessDeniedException.class)
