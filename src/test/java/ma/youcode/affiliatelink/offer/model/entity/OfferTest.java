@@ -1,5 +1,6 @@
 package ma.youcode.affiliatelink.offer.model.entity;
 
+import ma.youcode.affiliatelink.common.exception.OfferHasActiveCampaignException;
 import ma.youcode.affiliatelink.common.enums.Niche;
 import ma.youcode.affiliatelink.common.exception.BusinessRuleException;
 import ma.youcode.affiliatelink.offer.model.enums.CampaignStatus;
@@ -124,7 +125,7 @@ public class OfferTest {
     }
 
     @Test
-    void activateCampaign_shouldPauseOtherActiveCampaigns() {
+    void activateCampaign_shouldThrow_whenOfferAlreadyHasActiveCampaign() {
 
         // Arrange
         Offer offer = newOffer();
@@ -134,12 +135,11 @@ public class OfferTest {
         offer.addCampaign(second);
         offer.activateCampaign(first, TODAY);
 
-        // Act
-        offer.activateCampaign(second, TODAY);
-
-        // Assert
-        assertEquals(CampaignStatus.PAUSED, first.getStatus());
-        assertEquals(CampaignStatus.ACTIVE, second.getStatus());
+        // Act & Assert
+        assertThrows(OfferHasActiveCampaignException.class,
+                () -> offer.activateCampaign(second, TODAY));
+        assertEquals(CampaignStatus.ACTIVE, first.getStatus());
+        assertEquals(CampaignStatus.DRAFT, second.getStatus());
     }
 
     @Test

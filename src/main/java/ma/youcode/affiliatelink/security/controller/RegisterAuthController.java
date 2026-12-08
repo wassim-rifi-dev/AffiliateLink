@@ -2,7 +2,7 @@ package ma.youcode.affiliatelink.security.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import ma.youcode.affiliatelink.security.dto.response.RegisterAdvertiserRequestDTO;
+import ma.youcode.affiliatelink.profile.dto.request.RegisterAdvertiserRequestDTO;
 import ma.youcode.affiliatelink.profile.dto.request.CreatePublisherRequestDTO;
 import ma.youcode.affiliatelink.security.dto.response.AuthAdvertiserResponseDTO;
 import ma.youcode.affiliatelink.security.service.RegisterService;

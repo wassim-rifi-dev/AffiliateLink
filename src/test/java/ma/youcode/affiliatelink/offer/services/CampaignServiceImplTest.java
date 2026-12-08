@@ -1,5 +1,8 @@
 package ma.youcode.affiliatelink.offer.services;
 
+import static org.mockito.Mockito.lenient;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import ma.youcode.affiliatelink.common.enums.Niche;
 import ma.youcode.affiliatelink.common.exception.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exception.CampaignNotFoundException;
@@ -60,6 +63,26 @@ public class CampaignServiceImplTest {
 
     @InjectMocks
     private CampaignServiceImpl campaignService;
+
+    private static final String ADVERTISER_EMAIL = "adv@test.com";
+
+    @BeforeEach
+    void authenticateAdvertiser() {
+        Advertiser advertiser = Advertiser.builder().id(1L).email(ADVERTISER_EMAIL).build();
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(ADVERTISER_EMAIL, null, List.of()));
+        lenient().when(profileApi.findProfileByEmail(ADVERTISER_EMAIL)).thenReturn(Optional.of(advertiser));
+        lenient().when(profileApi.isActiveAdvertiser(1L)).thenReturn(true);
+    }
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    private static void attachToOwnedOffer(Campaign campaign) {
+        new Offer(1L, "Test Offer", "Test description", "https://test.com", Niche.TECH).addCampaign(campaign);
+    }
 
     private static Campaign newCampaign(String name) {
         return new Campaign(
@@ -158,7 +181,8 @@ public class CampaignServiceImplTest {
 
         // Verify
         verify(offerRepository).findById(1L);
-        verifyNoInteractions(profileApi, campaignRepository, campaignMapper);
+        verify(profileApi, never()).isActiveAdvertiser(any());
+        verifyNoInteractions(campaignRepository, campaignMapper);
     }
 
     @Test
@@ -239,6 +263,7 @@ public class CampaignServiceImplTest {
 
         UpdateCampaignStatusRequestDTO requestDTO = new UpdateCampaignStatusRequestDTO(CampaignStatus.ACTIVE);
 
+        attachToOwnedOffer(campaign);
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaign));
 
         // Act
@@ -283,6 +308,7 @@ public class CampaignServiceImplTest {
 
         UpdateCampaignStatusRequestDTO requestDTO = new UpdateCampaignStatusRequestDTO(CampaignStatus.PAUSED);
 
+        attachToOwnedOffer(campaign);
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaign));
 
         // Act
@@ -315,6 +341,7 @@ public class CampaignServiceImplTest {
 
         UpdateCampaignStatusRequestDTO requestDTO = new UpdateCampaignStatusRequestDTO(CampaignStatus.ACTIVE);
 
+        attachToOwnedOffer(campaign);
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaign));
 
         // Act
@@ -491,6 +518,7 @@ public class CampaignServiceImplTest {
 
         UpdateCampaignStatusRequestDTO requestDTO = new UpdateCampaignStatusRequestDTO(CampaignStatus.PAUSED);
 
+        attachToOwnedOffer(campaign);
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaign));
 
         // Act

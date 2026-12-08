@@ -1,9 +1,9 @@
 package ma.youcode.affiliatelink.profile.services;
 
 import ma.youcode.affiliatelink.profile.model.enums.Role;
-import ma.youcode.affiliatelink.common.exception.EmailAlreadyExistsException;
+import ma.youcode.affiliatelink.common.exception.CompanyNameAlreadyExistsException;
 import ma.youcode.affiliatelink.common.exception.ProfileNotExistException;
-import ma.youcode.affiliatelink.security.dto.response.RegisterAdvertiserRequestDTO;
+import ma.youcode.affiliatelink.profile.dto.request.RegisterAdvertiserRequestDTO;
 import ma.youcode.affiliatelink.profile.dto.response.AdvertiserResponseDTO;
 import ma.youcode.affiliatelink.profile.model.entity.Advertiser;
 import ma.youcode.affiliatelink.profile.model.enums.ProfileStatus;
@@ -60,13 +60,13 @@ public class AdvertiserServiceIT {
     }
 
     @Test
-    void createAdvertiser_shouldPersistAndReturnResponse() {
+    void registerAdvertiser_shouldPersistAndReturnResponse() {
 
         // Arrange
         RegisterAdvertiserRequestDTO requestDTO = buildRequest("test@email.com", "Test Company");
 
         // Act
-        AdvertiserResponseDTO result = advertiserService.createAdvertiser(requestDTO);
+        AdvertiserResponseDTO result = advertiserService.registerAdvertiser(requestDTO, "encodedPassword");
 
         // Assert
         assertNotNull(result);
@@ -80,28 +80,28 @@ public class AdvertiserServiceIT {
     }
 
     @Test
-    void createAdvertiser_shouldReturnStatusPending() {
+    void registerAdvertiser_shouldReturnStatusPending() {
 
         // Arrange
         RegisterAdvertiserRequestDTO requestDTO = buildRequest("test@email.com", "Test Company");
 
         // Act
-        AdvertiserResponseDTO result = advertiserService.createAdvertiser(requestDTO);
+        AdvertiserResponseDTO result = advertiserService.registerAdvertiser(requestDTO, "encodedPassword");
 
         // Assert
         assertEquals(ProfileStatus.PENDING, result.status());
     }
 
     @Test
-    void createAdvertiser_shouldThrowEmailAlreadyExistsException_whenEmailExists() {
+    void registerAdvertiser_shouldThrowCompanyNameAlreadyExistsException_whenCompanyNameExists() {
 
         // Arrange
-        saveAdvertiser("test@email.com", "Test Company", ProfileStatus.PENDING);
-        RegisterAdvertiserRequestDTO requestDTO = buildRequest("test@email.com", "Other Company");
+        saveAdvertiser("first@email.com", "Test Company", ProfileStatus.PENDING);
+        RegisterAdvertiserRequestDTO requestDTO = buildRequest("second@email.com", "Test Company");
 
         // Act & Assert
-        assertThrows(EmailAlreadyExistsException.class,
-                () -> advertiserService.createAdvertiser(requestDTO));
+        assertThrows(CompanyNameAlreadyExistsException.class,
+                () -> advertiserService.registerAdvertiser(requestDTO, "encodedPassword"));
     }
 
     @Test

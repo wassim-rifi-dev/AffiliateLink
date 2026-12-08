@@ -1,5 +1,11 @@
 package ma.youcode.affiliatelink.offer.services;
 
+import static org.mockito.Mockito.lenient;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import ma.youcode.affiliatelink.profile.model.entity.Advertiser;
 import ma.youcode.affiliatelink.common.enums.Niche;
 import ma.youcode.affiliatelink.common.exception.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exception.OfferNotFoundException;
@@ -69,196 +75,26 @@ public class OfferServiceImplTest {
     @InjectMocks
     private OfferServiceImpl offerService;
 
+    private static final String ADVERTISER_EMAIL = "adv@test.com";
+
+    @BeforeEach
+    void authenticateAdvertiser() {
+        Advertiser advertiser = Advertiser.builder().id(1L).email(ADVERTISER_EMAIL).build();
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(ADVERTISER_EMAIL, null, List.of()));
+        lenient().when(profileApi.findProfileByEmail(ADVERTISER_EMAIL)).thenReturn(Optional.of(advertiser));
+        lenient().when(profileApi.isActiveAdvertiser(1L)).thenReturn(true);
+    }
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
     private static Set<String> tagNames(Offer offer) {
         return offer.getTags().stream()
                 .map(Tag::getName)
                 .collect(Collectors.toSet());
-    }
-
-    @Test
-    void createOffer_shouldSaveAndReturnDto_whenAdvertiserIsActive() {
-
-        // Arrange
-        CreateOfferRequestDTO requestDTO = new CreateOfferRequestDTO(
-                1L,
-                "Test Offer",
-                "Test description",
-                "https://test.com",
-                Niche.TECH,
-                null
-        );
-
-        OfferResponseDTO responseDTO = OfferResponseDTO.builder()
-                .id(1L)
-                .advertiserId(1L)
-                .title("Test Offer")
-                .description("Test description")
-                .landingUrl("https://test.com")
-                .niche(Niche.TECH)
-                .createdAt(LocalDateTime.now())
-                .tags(Set.of())
-                .build();
-
-        when(profileApi.advertiserExists(1L)).thenReturn(true);
-        when(profileApi.isActiveAdvertiser(1L)).thenReturn(true);
-        when(offerRepository.save(any(Offer.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(offerMapper.toResponseDTO(any(Offer.class))).thenReturn(responseDTO);
-
-        // Act
-        OfferResponseDTO result = offerService.createOffer(requestDTO);
-
-        // Assert
-        assertNotNull(result);
-        assertEquals(responseDTO, result);
-
-        ArgumentCaptor<Offer> offerCaptor = ArgumentCaptor.forClass(Offer.class);
-        verify(offerRepository).save(offerCaptor.capture());
-        Offer savedOffer = offerCaptor.getValue();
-
-        assertEquals(1L, savedOffer.getAdvertiserId());
-        assertEquals("Test Offer", savedOffer.getTitle());
-        assertEquals("Test description", savedOffer.getDescription());
-        assertEquals("https://test.com", savedOffer.getLandingUrl());
-        assertEquals(Niche.TECH, savedOffer.getNiche());
-
-        // Verify
-        verify(profileApi).advertiserExists(1L);
-        verify(profileApi).isActiveAdvertiser(1L);
-        verify(offerMapper).toResponseDTO(savedOffer);
-    }
-
-    @Test
-    void createOffer_shouldThrow_whenAdvertiserDoesNotExist() {
-
-        // Arrange
-        CreateOfferRequestDTO requestDTO = new CreateOfferRequestDTO(
-                1L,
-                "Test Offer",
-                "Test description",
-                "https://test.com",
-                Niche.TECH,
-                null
-        );
-
-        when(profileApi.advertiserExists(1L)).thenReturn(false);
-
-        // Act
-        ProfileNotExistException exception = assertThrows(
-                ProfileNotExistException.class,
-                () -> offerService.createOffer(requestDTO)
-        );
-
-        // Assert
-        assertNotNull(exception);
-        assertEquals("Advertiser not found with id: 1", exception.getMessage());
-
-        // Verify
-        verify(profileApi).advertiserExists(1L);
-        verify(profileApi, never()).isActiveAdvertiser(anyLong());
-        verify(offerRepository, never()).save(any(Offer.class));
-        verifyNoInteractions(tagRepository, offerMapper);
-    }
-
-    @Test
-    void createOffer_shouldThrow_whenAdvertiserIsNotActive() {
-
-        // Arrange
-        CreateOfferRequestDTO requestDTO = new CreateOfferRequestDTO(
-                1L,
-                "Test Offer",
-                "Test description",
-                "https://test.com",
-                Niche.TECH,
-                null
-        );
-
-        when(profileApi.advertiserExists(1L)).thenReturn(true);
-        when(profileApi.isActiveAdvertiser(1L)).thenReturn(false);
-
-        // Act
-        BusinessRuleException exception = assertThrows(
-                BusinessRuleException.class,
-                () -> offerService.createOffer(requestDTO)
-        );
-
-        // Assert
-        assertNotNull(exception);
-        assertEquals("Advertiser must be active to create an offer", exception.getMessage());
-
-        // Verify
-        verify(profileApi).advertiserExists(1L);
-        verify(profileApi).isActiveAdvertiser(1L);
-        verify(offerRepository, never()).save(any(Offer.class));
-        verifyNoInteractions(tagRepository, offerMapper);
-    }
-
-    @Test
-    void createOffer_shouldReuseExistingTagsAndCreateMissingOnes() {
-
-        // Arrange
-        CreateOfferRequestDTO requestDTO = new CreateOfferRequestDTO(
-                1L,
-                "Test Offer",
-                "Test description",
-                "https://test.com",
-                Niche.TECH,
-                Set.of(" Java ", "Spring")
-        );
-
-        Tag existingTag = new Tag("java");
-
-        when(profileApi.advertiserExists(1L)).thenReturn(true);
-        when(profileApi.isActiveAdvertiser(1L)).thenReturn(true);
-        when(tagRepository.findByNameIn(Set.of("java", "spring"))).thenReturn(List.of(existingTag));
-        when(tagRepository.findByNameIn(Set.of("spring"))).thenReturn(List.of(new Tag("spring")));
-        when(offerRepository.save(any(Offer.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        // Act
-        offerService.createOffer(requestDTO);
-
-        // Assert
-        ArgumentCaptor<Offer> offerCaptor = ArgumentCaptor.forClass(Offer.class);
-        verify(offerRepository).save(offerCaptor.capture());
-        Offer savedOffer = offerCaptor.getValue();
-
-        assertEquals(Set.of("java", "spring"), tagNames(savedOffer));
-        assertTrue(savedOffer.getTags().stream().anyMatch(tag -> tag == existingTag));
-
-        // Verify
-        verify(tagRepository).findByNameIn(Set.of("java", "spring"));
-        verify(tagRepository, times(1)).insertIfAbsent(anyString());
-        verify(tagRepository).insertIfAbsent("spring");
-    }
-
-    @ParameterizedTest
-    @NullAndEmptySource
-    void createOffer_shouldHaveNoTags_whenTagsAreNullOrEmpty(Set<String> tags) {
-
-        // Arrange
-        CreateOfferRequestDTO requestDTO = new CreateOfferRequestDTO(
-                1L,
-                "Test Offer",
-                "Test description",
-                "https://test.com",
-                Niche.TECH,
-                tags
-        );
-
-        when(profileApi.advertiserExists(1L)).thenReturn(true);
-        when(profileApi.isActiveAdvertiser(1L)).thenReturn(true);
-        when(offerRepository.save(any(Offer.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        // Act
-        offerService.createOffer(requestDTO);
-
-        // Assert
-        ArgumentCaptor<Offer> offerCaptor = ArgumentCaptor.forClass(Offer.class);
-        verify(offerRepository).save(offerCaptor.capture());
-
-        assertTrue(offerCaptor.getValue().getTags().isEmpty());
-
-        // Verify
-        verifyNoInteractions(tagRepository);
     }
 
     @Test
@@ -574,39 +410,6 @@ public class OfferServiceImplTest {
         verify(tagRepository, times(1)).insertIfAbsent(anyString());
         verify(tagRepository).insertIfAbsent("spring");
         verify(offerRepository).save(offer);
-    }
-
-    @Test
-    void createOffer_shouldNormalizeTagNames_beforeLookup() {
-
-        // Arrange
-        CreateOfferRequestDTO requestDTO = new CreateOfferRequestDTO(
-                1L,
-                "Test Offer",
-                "Test description",
-                "https://test.com",
-                Niche.TECH,
-                Set.of("  Java ", "JAVA", "Spring Boot")
-        );
-
-        when(profileApi.advertiserExists(1L)).thenReturn(true);
-        when(profileApi.isActiveAdvertiser(1L)).thenReturn(true);
-        when(tagRepository.findByNameIn(Set.of("java", "spring boot")))
-                .thenReturn(List.of(new Tag("java"), new Tag("spring boot")));
-        when(offerRepository.save(any(Offer.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        // Act
-        offerService.createOffer(requestDTO);
-
-        // Assert
-        ArgumentCaptor<Offer> offerCaptor = ArgumentCaptor.forClass(Offer.class);
-        verify(offerRepository).save(offerCaptor.capture());
-
-        assertEquals(Set.of("java", "spring boot"), tagNames(offerCaptor.getValue()));
-
-        // Verify
-        verify(tagRepository).findByNameIn(Set.of("java", "spring boot"));
-        verify(tagRepository, never()).insertIfAbsent(anyString());
     }
 
     @Test

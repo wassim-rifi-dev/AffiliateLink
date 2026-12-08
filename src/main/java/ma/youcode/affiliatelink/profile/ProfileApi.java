@@ -8,7 +8,7 @@ import ma.youcode.affiliatelink.profile.model.entity.Profile;
 import ma.youcode.affiliatelink.profile.repository.ProfileRepository;
 import ma.youcode.affiliatelink.profile.service.AdvertiserService;
 import ma.youcode.affiliatelink.profile.service.PublisherService;
-import ma.youcode.affiliatelink.security.dto.response.RegisterAdvertiserRequestDTO;
+import ma.youcode.affiliatelink.profile.dto.request.RegisterAdvertiserRequestDTO;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;

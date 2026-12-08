@@ -1,4 +1,4 @@
-package ma.youcode.affiliatelink.security.dto.response;
+package ma.youcode.affiliatelink.profile.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.*;

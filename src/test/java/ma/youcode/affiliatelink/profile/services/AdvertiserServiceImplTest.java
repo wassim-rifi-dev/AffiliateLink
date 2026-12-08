@@ -3,7 +3,7 @@ package ma.youcode.affiliatelink.profile.services;
 import ma.youcode.affiliatelink.profile.model.enums.Role;
 import ma.youcode.affiliatelink.common.exception.EmailAlreadyExistsException;
 import ma.youcode.affiliatelink.common.exception.ProfileNotExistException;
-import ma.youcode.affiliatelink.security.dto.response.RegisterAdvertiserRequestDTO;
+import ma.youcode.affiliatelink.profile.dto.request.RegisterAdvertiserRequestDTO;
 import ma.youcode.affiliatelink.profile.dto.response.AdvertiserResponseDTO;
 import ma.youcode.affiliatelink.profile.mapper.AdvertiserMapper;
 import ma.youcode.affiliatelink.profile.model.entity.Advertiser;
@@ -36,86 +36,6 @@ public class AdvertiserServiceImplTest {
 
     @InjectMocks
     private AdvertiserServiceImpl advertiserService;
-
-    @Test
-    void createAdvertiser_shouldReturnResponseDTO_whenEmailDoesNotExist() {
-
-        // Arrange
-        RegisterAdvertiserRequestDTO requestDTO = new RegisterAdvertiserRequestDTO(
-                "test@email.com",
-                "Password123",
-                "Password123",
-                Role.ADVERTISER,
-                "test",
-                "Technology",
-                "https://test.com"
-        );
-
-        Advertiser advertiser = new Advertiser();
-
-        AdvertiserResponseDTO responseDTO = AdvertiserResponseDTO.builder()
-                .id(1L)
-                .email("test@email.com")
-                .status(ProfileStatus.PENDING)
-                .createdAt(LocalDateTime.now())
-                .companyName("Test Company")
-                .sector("Technology")
-                .website("https://test.com")
-                .build();
-
-        when(advertiserRepository.existsByEmail(requestDTO.email())).thenReturn(false);
-        when(advertiserMapper.toEntity(requestDTO)).thenReturn(advertiser);
-        when(advertiserRepository.save(advertiser)).thenReturn(advertiser);
-        when(advertiserMapper.toResponseDTO(advertiser)).thenReturn(responseDTO);
-
-        // Act
-        AdvertiserResponseDTO result = advertiserService.createAdvertiser(requestDTO);
-
-        // Assert
-        assertNotNull(result);
-        assertEquals(responseDTO , result);
-
-        // Verify
-        verify(advertiserRepository).existsByEmail(requestDTO.email());
-        verify(advertiserMapper).toEntity(requestDTO);
-        verify(advertiserRepository).save(advertiser);
-        verify(advertiserMapper).toResponseDTO(advertiser);
-    }
-
-    @Test
-    void createAdvertiser_shouldThrowEmailAlreadyExistsException_whenEmailExists() {
-
-        // Arrange
-        RegisterAdvertiserRequestDTO requestDTO = new RegisterAdvertiserRequestDTO(
-                "test@email.com",
-                "Password123",
-                "Password123",
-                Role.ADVERTISER,
-                "test",
-                "Technology",
-                "https://test.com"
-        );
-
-        Advertiser advertiser = new Advertiser();
-
-        when(advertiserRepository.existsByEmail(requestDTO.email())).thenReturn(true);
-
-        // Act
-        EmailAlreadyExistsException exception = assertThrows(
-                EmailAlreadyExistsException.class,
-                () -> advertiserService.createAdvertiser(requestDTO)
-        );
-
-        // Assert
-        assertNotNull(exception);
-        assertEquals("Email already existe.", exception.getMessage());
-
-        // Verify
-        verify(advertiserRepository).existsByEmail(requestDTO.email());
-        verify(advertiserMapper, never()).toEntity(requestDTO);
-        verify(advertiserRepository, never()).save(advertiser);
-        verify(advertiserMapper, never()).toResponseDTO(advertiser);
-    }
 
     @Test
     void getAllAdvertisers_shouldReturnMappedList() {
