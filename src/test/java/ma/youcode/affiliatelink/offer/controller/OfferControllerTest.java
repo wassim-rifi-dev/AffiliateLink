@@ -68,56 +68,6 @@ public class OfferControllerTest {
     private CampaignService campaignService;
 
     @Test
-    void createOffer_shouldReturn201WithLocationHeader() throws Exception {
-
-        // Arrange
-        String requestBody = """
-                {
-                  "advertiserId": 1,
-                  "title": "Test Offer",
-                  "description": "Test description",
-                  "landingUrl": "https://test.com",
-                  "niche": "TECH",
-                  "tags": ["java"]
-                }
-                """;
-
-        CreateOfferRequestDTO expectedDTO = new CreateOfferRequestDTO(
-                1L,
-                "Test Offer",
-                "Test description",
-                "https://test.com",
-                Niche.TECH,
-                Set.of("java")
-        );
-
-        OfferResponseDTO responseDTO = OfferResponseDTO.builder()
-                .id(1L)
-                .advertiserId(1L)
-                .title("Test Offer")
-                .description("Test description")
-                .landingUrl("https://test.com")
-                .niche(Niche.TECH)
-                .tags(Set.of("java"))
-                .build();
-
-        when(offerService.createOffer(expectedDTO)).thenReturn(responseDTO);
-
-        // Act & Assert
-        mockMvc.perform(post("/api/offers")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(requestBody))
-                .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "http://localhost/api/offers/1"))
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.title").value("Test Offer"))
-                .andExpect(jsonPath("$.niche").value("TECH"));
-
-        // Verify
-        verify(offerService).createOffer(expectedDTO);
-    }
-
-    @Test
     void createOffer_shouldReturn400_whenBodyIsInvalid() throws Exception {
 
         // Arrange

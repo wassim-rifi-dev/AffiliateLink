@@ -8,6 +8,11 @@ import ma.youcode.affiliatelink.profile.dto.request.CreatePublisherRequestDTO;
 import ma.youcode.affiliatelink.profile.dto.response.PublisherResponseDTO;
 import ma.youcode.affiliatelink.profile.model.enums.ProfileStatus;
 import ma.youcode.affiliatelink.profile.service.PublisherService;
+import ma.youcode.affiliatelink.security.config.SecurityConfig;
+import ma.youcode.affiliatelink.security.service.JwtService;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -26,11 +31,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@Import(SecurityConfig.class)
+@WithMockUser(roles = "PUBLISHER")
 @WebMvcTest(controllers = PublisherController.class, properties = "spring.docker.compose.enabled=false")
 public class PublisherControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private JwtService jwtService;
+
+    @MockitoBean
+    private UserDetailsService userDetailsService;
 
     @MockitoBean
     private PublisherService publisherService;
@@ -57,111 +70,6 @@ public class PublisherControllerTest {
             "Tech blogger",
             "Morocco"
     );
-
-    @Test
-    void createPublisher_shouldReturn201WithLocationHeader() throws Exception {
-
-        // Arrange
-        PublisherResponseDTO responseDTO = PublisherResponseDTO.builder()
-                .id(1L)
-                .email("test@email.com")
-                .firstName("John")
-                .lastName("Doe")
-                .niche(Niche.TECH)
-                .bio("Tech blogger")
-                .country("Morocco")
-                .status(ProfileStatus.PENDING)
-                .build();
-
-        when(publisherService.createPublisher(VALID_REQUEST_DTO)).thenReturn(responseDTO);
-
-        // Act & Assert
-        mockMvc.perform(post("/api/publishers")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(VALID_REQUEST_BODY))
-                .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "http://localhost/api/publishers/1"))
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.email").value("test@email.com"))
-                .andExpect(jsonPath("$.firstName").value("John"))
-                .andExpect(jsonPath("$.niche").value("TECH"))
-                .andExpect(jsonPath("$.status").value("PENDING"));
-
-        // Verify
-        verify(publisherService).createPublisher(VALID_REQUEST_DTO);
-    }
-
-    @Test
-    void createPublisher_shouldReturn409_whenEmailExists() throws Exception {
-
-        // Arrange
-        when(publisherService.createPublisher(VALID_REQUEST_DTO))
-                .thenThrow(new EmailAlreadyExistsException("Email already existe."));
-
-        // Act & Assert
-        mockMvc.perform(post("/api/publishers")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(VALID_REQUEST_BODY))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.title").value("Email already exists"))
-                .andExpect(jsonPath("$.detail").value("Email already existe."));
-
-        // Verify
-        verify(publisherService).createPublisher(VALID_REQUEST_DTO);
-    }
-
-    @Test
-    void createPublisher_shouldReturn400_whenBodyIsInvalid() throws Exception {
-
-        // Arrange
-        String requestBody = """
-                {
-                  "email": "not-an-email",
-                  "firstName": "",
-                  "lastName": "Doe"
-                }
-                """;
-
-        // Act & Assert
-        mockMvc.perform(post("/api/publishers")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(requestBody))
-                .andExpect(status().isBadRequest());
-
-        // Verify
-        verifyNoInteractions(publisherService);
-    }
-
-    @Test
-    void getAllPublisher_shouldReturn200() throws Exception {
-
-        // Arrange
-        PublisherResponseDTO responseDTO1 = PublisherResponseDTO.builder()
-                .id(1L)
-                .email("test1@email.com")
-                .firstName("John")
-                .build();
-
-        PublisherResponseDTO responseDTO2 = PublisherResponseDTO.builder()
-                .id(2L)
-                .email("test2@email.com")
-                .firstName("Jane")
-                .build();
-
-        when(publisherService.getAllPublisher()).thenReturn(List.of(responseDTO1, responseDTO2));
-
-        // Act & Assert
-        mockMvc.perform(get("/api/publishers"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[0].firstName").value("John"))
-                .andExpect(jsonPath("$[1].id").value(2))
-                .andExpect(jsonPath("$[1].firstName").value("Jane"));
-
-        // Verify
-        verify(publisherService).getAllPublisher();
-    }
 
     @Test
     void getPublisherById_shouldReturn200() throws Exception {

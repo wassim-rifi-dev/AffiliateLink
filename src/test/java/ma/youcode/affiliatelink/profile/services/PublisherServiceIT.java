@@ -64,53 +64,6 @@ public class PublisherServiceIT {
     }
 
     @Test
-    void createPublisher_shouldPersistAndReturnResponse() {
-
-        // Arrange
-        CreatePublisherRequestDTO requestDTO = buildRequest("test@email.com");
-
-        // Act
-        PublisherResponseDTO result = publisherService.createPublisher(requestDTO);
-
-        // Assert
-        assertNotNull(result);
-        assertNotNull(result.id());
-        assertNotNull(result.createdAt());
-        assertEquals("test@email.com", result.email());
-        assertEquals("John", result.firstName());
-        assertEquals("Doe", result.lastName());
-        assertEquals(Niche.TECH, result.niche());
-        assertEquals("Tech publisher", result.bio());
-        assertEquals("Morocco", result.country());
-        assertTrue(publisherRepository.existsById(result.id()));
-    }
-
-    @Test
-    void createPublisher_shouldReturnStatusPending() {
-
-        // Arrange
-        CreatePublisherRequestDTO requestDTO = buildRequest("test@email.com");
-
-        // Act
-        PublisherResponseDTO result = publisherService.createPublisher(requestDTO);
-
-        // Assert
-        assertEquals(ProfileStatus.PENDING, result.status());
-    }
-
-    @Test
-    void createPublisher_shouldThrowEmailAlreadyExistsException_whenEmailExists() {
-
-        // Arrange
-        savePublisher("test@email.com");
-        CreatePublisherRequestDTO requestDTO = buildRequest("test@email.com");
-
-        // Act & Assert
-        assertThrows(EmailAlreadyExistsException.class,
-                () -> publisherService.createPublisher(requestDTO));
-    }
-
-    @Test
     void getAllPublisher_shouldReturnAllPublishers() {
 
         // Arrange

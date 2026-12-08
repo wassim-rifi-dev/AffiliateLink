@@ -1,6 +1,6 @@
 package ma.youcode.affiliatelink.profile.mapper;
 
-import ma.youcode.affiliatelink.security.dto.response.RegisterAdvertiserRequestDTO;
+import ma.youcode.affiliatelink.profile.dto.request.RegisterAdvertiserRequestDTO;
 import ma.youcode.affiliatelink.profile.dto.response.AdvertiserResponseDTO;
 import ma.youcode.affiliatelink.profile.model.entity.Advertiser;
 import org.mapstruct.Mapper;

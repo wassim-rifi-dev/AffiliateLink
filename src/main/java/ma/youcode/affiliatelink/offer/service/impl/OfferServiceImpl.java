@@ -1,9 +1,8 @@
 package ma.youcode.affiliatelink.offer.service.impl;
 
-import ma.youcode.affiliatelink.offer.service.OfferService;
-
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import ma.youcode.affiliatelink.common.exception.AdvertiserDoesNotOwnOfferException;
 import ma.youcode.affiliatelink.common.exception.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exception.OfferNotFoundException;
 import ma.youcode.affiliatelink.common.exception.ProfileNotExistException;
@@ -17,10 +16,16 @@ import ma.youcode.affiliatelink.offer.model.entity.Tag;
 import ma.youcode.affiliatelink.offer.repository.OfferRepository;
 import ma.youcode.affiliatelink.offer.repository.OfferSpecifications;
 import ma.youcode.affiliatelink.offer.repository.TagRepository;
+import ma.youcode.affiliatelink.offer.service.OfferService;
 import ma.youcode.affiliatelink.profile.ProfileApi;
+import ma.youcode.affiliatelink.profile.model.entity.Advertiser;
+import ma.youcode.affiliatelink.profile.model.entity.Profile;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,20 +44,29 @@ public class OfferServiceImpl implements OfferService {
     private final OfferMapper offerMapper;
     private final ProfileApi profileApi;
 
-    @Transactional
     @Override
+    @Transactional
     public OfferResponseDTO createOffer(CreateOfferRequestDTO dto) {
-        if (!profileApi.advertiserExists(dto.advertiserId())) {
-            log.warn("Offer creation rejected: advertiser not found, advertiserId={}", dto.advertiserId());
-            throw new ProfileNotExistException("Advertiser not found with id: " + dto.advertiserId());
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new AccessDeniedException("Profile is not authenticated");
         }
 
-        if (!profileApi.isActiveAdvertiser(dto.advertiserId())) {
-            log.warn("Offer creation rejected: advertiser not active, advertiserId={}", dto.advertiserId());
+        Profile profile = profileApi.findProfileByEmail(authentication.getName())
+                .orElseThrow(() -> new ProfileNotExistException("Advertiser not found."));
+
+        if (!(profile instanceof Advertiser)) {
+            log.warn("Profile with id={} is not a advertiser", profile.getId());
+            throw new AccessDeniedException("Advertiser not found.");
+        }
+
+        if (!profileApi.isActiveAdvertiser(profile.getId())) {
+            log.warn("Offer creation rejected: advertiser not active, advertiserId={}", profile.getId());
             throw new BusinessRuleException("Advertiser must be active to create an offer");
         }
 
-        Offer offer = new Offer(dto.advertiserId(), dto.title(), dto.description(), dto.landingUrl(), dto.niche());
+        Offer offer = new Offer(profile.getId(), dto.title(), dto.description(), dto.landingUrl(), dto.niche());
         offer.replaceTags(resolveTags(dto.tags()));
 
         Offer createdOffer = offerRepository.save(offer);
@@ -62,8 +76,8 @@ public class OfferServiceImpl implements OfferService {
         return offerMapper.toResponseDTO(createdOffer);
     }
 
-    @Transactional(readOnly = true)
     @Override
+    @Transactional(readOnly = true)
     public OfferResponseDTO getOfferById(Long id) {
         Offer offer = offerRepository.findById(id)
                 .orElseThrow(() -> new OfferNotFoundException("Offer not found with id: " + id));
@@ -71,11 +85,29 @@ public class OfferServiceImpl implements OfferService {
         return offerMapper.toResponseDTO(offer);
     }
 
-    @Transactional
     @Override
+    @Transactional
     public OfferResponseDTO updateOffer(Long id, UpdateOfferRequestDTO dto) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new AccessDeniedException("Profile is not authenticated");
+        }
+
+        Profile profile = profileApi.findProfileByEmail(authentication.getName())
+                .orElseThrow(() -> new ProfileNotExistException("Advertiser not found."));
+
+        if (!(profile instanceof Advertiser)) {
+            log.warn("Profile with id={} is not a advertiser", profile.getId());
+            throw new AccessDeniedException("Advertiser not found.");
+        }
+
         Offer offer = offerRepository.findById(id)
                 .orElseThrow(() -> new OfferNotFoundException("Offer not found with id: " + id));
+
+        if (!offer.getAdvertiserId().equals(profile.getId())) {
+            throw new AdvertiserDoesNotOwnOfferException("This advertiser don't have access for this offer.");
+        }
 
         offer.update(dto.title(), dto.description(), dto.landingUrl(), dto.niche());
         offer.replaceTags(resolveTags(dto.tags()));
@@ -87,8 +119,8 @@ public class OfferServiceImpl implements OfferService {
         return offerMapper.toResponseDTO(updatedOffer);
     }
 
-    @Transactional(readOnly = true)
     @Override
+    @Transactional(readOnly = true)
     public Page<OfferResponseDTO> searchOffers(OfferSearchCriteria criteria, Pageable pageable) {
         log.debug("Searching offers: niche={}, advertiserId={}, tag={}, keyword={}, page={}, size={}, sort={}",
                 criteria.niche(), criteria.advertiserId(), criteria.tag(), criteria.keyword(),
@@ -128,10 +160,16 @@ public class OfferServiceImpl implements OfferService {
                 .map(Tag::getName)
                 .collect(Collectors.toSet());
 
-        normalizedNames.stream()
+        Set<String> missingNames = normalizedNames.stream()
                 .filter(name -> !existingNames.contains(name))
-                .map(name -> tagRepository.save(new Tag(name)))
-                .forEach(tags::add);
+                .collect(Collectors.toSet());
+
+        if (missingNames.isEmpty()) {
+            return tags;
+        }
+
+        missingNames.forEach(tagRepository::insertIfAbsent);
+        tags.addAll(tagRepository.findByNameIn(missingNames));
 
         return tags;
     }

@@ -4,9 +4,10 @@ import ma.youcode.affiliatelink.profile.service.AdvertiserService;
 
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import ma.youcode.affiliatelink.common.exception.CompanyNameAlreadyExistsException;
 import ma.youcode.affiliatelink.common.exception.EmailAlreadyExistsException;
 import ma.youcode.affiliatelink.common.exception.ProfileNotExistException;
-import ma.youcode.affiliatelink.security.dto.response.RegisterAdvertiserRequestDTO;
+import ma.youcode.affiliatelink.profile.dto.request.RegisterAdvertiserRequestDTO;
 import ma.youcode.affiliatelink.profile.dto.response.AdvertiserResponseDTO;
 import ma.youcode.affiliatelink.profile.mapper.AdvertiserMapper;
 import ma.youcode.affiliatelink.profile.model.entity.Advertiser;
@@ -28,24 +29,11 @@ public class AdvertiserServiceImpl implements AdvertiserService {
 
     @Transactional
     @Override
-    public AdvertiserResponseDTO createAdvertiser(RegisterAdvertiserRequestDTO dto) {
-        if (advertiserRepository.existsByEmail(dto.email())) {
-            throw new EmailAlreadyExistsException("Email already existe.");
+    public AdvertiserResponseDTO registerAdvertiser(RegisterAdvertiserRequestDTO dto, String encodedPassword) {
+        if (advertiserRepository.existsByCompanyName(dto.companyName())) {
+            throw new CompanyNameAlreadyExistsException("Company name already exist.");
         }
 
-        Advertiser advertiser = advertiserMapper.toEntity(dto);
-
-        Advertiser createdAdvertiser = advertiserRepository.save(advertiser);
-
-        log.info("Advertiser profile created: profileId={}, status={}",
-                createdAdvertiser.getId(), createdAdvertiser.getStatus());
-
-        return advertiserMapper.toResponseDTO(createdAdvertiser);
-    }
-
-    @Transactional
-    @Override
-    public AdvertiserResponseDTO registerAdvertiser(RegisterAdvertiserRequestDTO dto, String encodedPassword) {
         Advertiser advertiser = advertiserMapper.toEntity(dto);
         advertiser.setRole(Role.ADVERTISER);
         advertiser.setPassword(encodedPassword);

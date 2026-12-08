@@ -2,6 +2,7 @@ package ma.youcode.affiliatelink.security.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import ma.youcode.affiliatelink.profile.model.entity.Profile;
+import ma.youcode.affiliatelink.profile.model.enums.ProfileStatus;
 import ma.youcode.affiliatelink.security.dto.RotatedRefreshToken;
 import ma.youcode.affiliatelink.security.entity.RefreshToken;
 import ma.youcode.affiliatelink.common.exception.InvalidRefreshTokenException;
@@ -48,7 +49,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
     public RotatedRefreshToken verifyAndRotateRefreshToken(String rawToken) {
         String hashedToken = hashToken(rawToken);
 
@@ -67,6 +68,10 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         refreshTokenRepository.save(refreshToken);
 
         Profile profile = refreshToken.getProfile();
+
+        if (profile.getStatus() != ProfileStatus.ACTIVE) {
+            throw new InvalidRefreshTokenException("Account is not active.");
+        }
 
         return new RotatedRefreshToken(profile.getEmail(), createRefreshToken(profile));
     }

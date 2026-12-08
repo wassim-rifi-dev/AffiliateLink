@@ -1,13 +1,10 @@
 package ma.youcode.affiliatelink.offer.service.impl;
 
+import ma.youcode.affiliatelink.common.exception.*;
 import ma.youcode.affiliatelink.offer.service.CampaignService;
 
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import ma.youcode.affiliatelink.common.exception.BusinessRuleException;
-import ma.youcode.affiliatelink.common.exception.CampaignNotFoundException;
-import ma.youcode.affiliatelink.common.exception.InvalidStatusTransitionException;
-import ma.youcode.affiliatelink.common.exception.OfferNotFoundException;
 import ma.youcode.affiliatelink.offer.dto.request.CreateCampaignRequestDTO;
 import ma.youcode.affiliatelink.offer.dto.request.UpdateCampaignStatusRequestDTO;
 import ma.youcode.affiliatelink.offer.dto.response.CampaignResponseDTO;
@@ -18,8 +15,13 @@ import ma.youcode.affiliatelink.offer.model.enums.CampaignStatus;
 import ma.youcode.affiliatelink.offer.repository.CampaignRepository;
 import ma.youcode.affiliatelink.offer.repository.OfferRepository;
 import ma.youcode.affiliatelink.profile.ProfileApi;
+import ma.youcode.affiliatelink.profile.model.entity.Advertiser;
+import ma.youcode.affiliatelink.profile.model.entity.Profile;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,8 +40,26 @@ public class CampaignServiceImpl implements CampaignService {
     @Transactional
     @Override
     public CampaignResponseDTO createCampaign(Long offerId, CreateCampaignRequestDTO dto) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new AccessDeniedException("Profile is not authenticated");
+        }
+
+        Profile profile = profileApi.findProfileByEmail(authentication.getName())
+                .orElseThrow(() -> new ProfileNotExistException("Advertiser not found."));
+
+        if (!(profile instanceof Advertiser)) {
+            log.warn("Profile with id={} is not a advertiser", profile.getId());
+            throw new AccessDeniedException("Advertiser not found.");
+        }
+
         Offer offer = offerRepository.findById(offerId)
                 .orElseThrow(() -> new OfferNotFoundException("Offer not found with id: " + offerId));
+
+        if (!offer.getAdvertiserId().equals(profile.getId())) {
+            throw new AdvertiserDoesNotOwnOfferException("This advertiser don't have access for this offer.");
+        }
 
         if (!profileApi.isActiveAdvertiser(offer.getAdvertiserId())) {
             log.warn("Campaign creation rejected: advertiser not active, offerId={}, advertiserId={}",
@@ -64,8 +84,32 @@ public class CampaignServiceImpl implements CampaignService {
     @Transactional
     @Override
     public void updateStatus(Long id, UpdateCampaignStatusRequestDTO dto) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new AccessDeniedException("Profile is not authenticated");
+        }
+
+        Profile profile = profileApi.findProfileByEmail(authentication.getName())
+                .orElseThrow(() -> new ProfileNotExistException("Advertiser not found."));
+
+        if (!(profile instanceof Advertiser)) {
+            log.warn("Profile with id={} is not a advertiser", profile.getId());
+            throw new AccessDeniedException("Advertiser not found.");
+        }
+
         Campaign campaign = campaignRepository.findById(id)
                 .orElseThrow(() -> new CampaignNotFoundException("Campaign not found with id: " + id));
+
+        if (!campaign.getOffer().getAdvertiserId().equals(profile.getId())) {
+            throw new AdvertiserDoesNotOwnOfferException("This advertiser don't have access for this offer.");
+        }
+
+        if (!profileApi.isActiveAdvertiser(profile.getId())) {
+            log.warn("Campaign status update rejected: advertiser not active, campaignId={}, advertiserId={}",
+                    id, profile.getId());
+            throw new BusinessRuleException("Advertiser must be active to change a campaign status");
+        }
 
         CampaignStatus previousStatus = campaign.getStatus();
 
