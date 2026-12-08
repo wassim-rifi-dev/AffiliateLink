@@ -24,7 +24,7 @@ public class CustomUserDetailsService  implements UserDetailsService {
         return User
                 .withUsername(profile.getEmail())
                 .password(profile.getPassword())
-                .authorities(profile.getRole().name())
+                .roles(profile.getRole().name())
                 .disabled(profile.getStatus() != ProfileStatus.ACTIVE)
                 .accountLocked(profile.getStatus() == ProfileStatus.SUSPENDED)
                 .build();
