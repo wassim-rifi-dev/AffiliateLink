@@ -3,6 +3,7 @@ package ma.youcode.affiliatelink.security.config;
 import ma.youcode.affiliatelink.security.filter.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
@@ -38,6 +39,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                     .requestMatchers("/api/auth/logout").authenticated()
                     .requestMatchers("/api/auth/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/r/**").permitAll()
                     .requestMatchers("/api/advertisers/**").hasRole("ADVERTISER")
                     .requestMatchers("/api/publishers/**").hasRole("PUBLISHER")
                     .requestMatchers("/api/admin/**").hasRole("ADMIN")

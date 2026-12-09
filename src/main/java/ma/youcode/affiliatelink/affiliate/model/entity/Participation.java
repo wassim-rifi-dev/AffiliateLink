@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Table(
-        name = "affiliate_participations",
+        name = "participations",
         uniqueConstraints = {
                 @UniqueConstraint(name = "uk_participation_publisher_campaign", columnNames = {"publisher_id", "campaign_id"}),
                 @UniqueConstraint(name = "uk_participation_affiliate_code", columnNames = {"affiliate_code"})

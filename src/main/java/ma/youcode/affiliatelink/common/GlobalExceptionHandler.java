@@ -1,6 +1,7 @@
 package ma.youcode.affiliatelink.common;
 
 import lombok.extern.slf4j.Slf4j;
+import ma.youcode.affiliatelink.common.exception.AffiliateLinkNotFoundException;
 import ma.youcode.affiliatelink.common.exception.AlreadyParticipatingException;
 import ma.youcode.affiliatelink.common.exception.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exception.CampaignNotFoundException;
@@ -137,6 +138,20 @@ public class GlobalExceptionHandler {
         );
 
         problem.setTitle("Invalid status transition");
+
+        return problem;
+    }
+
+    @ExceptionHandler(AffiliateLinkNotFoundException.class)
+    public ProblemDetail handleAffiliateLinkNotFound(AffiliateLinkNotFoundException exception) {
+        log.warn("404 Affiliate link not found");
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage()
+        );
+
+        problem.setTitle("Affiliate link not found");
 
         return problem;
     }
