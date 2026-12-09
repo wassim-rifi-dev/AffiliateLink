@@ -5,8 +5,11 @@ import ma.youcode.affiliatelink.offer.model.enums.CampaignStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface CampaignRepository extends JpaRepository<Campaign , Long> {
 
@@ -15,4 +18,7 @@ public interface CampaignRepository extends JpaRepository<Campaign , Long> {
     List<Campaign> findByOfferAdvertiserIdAndStatus(Long advertiserId, CampaignStatus status);
 
     boolean existsByIdAndStatus(Long id, CampaignStatus status);
+
+    @Query("select c.offer.landingUrl from Campaign c where c.id = :id")
+    Optional<String> findLandingUrlByCampaignId(@Param("id") Long id);
 }
