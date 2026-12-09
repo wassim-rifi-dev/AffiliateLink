@@ -6,6 +6,8 @@ import ma.youcode.affiliatelink.offer.repository.CampaignRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
+
 /**
  * Public API of the offer module, used by other modules (e.g. affiliate)
  * so they never touch offer entities or repositories directly.
@@ -23,5 +25,11 @@ public class OfferApi {
     @Transactional(readOnly = true)
     public boolean isActiveCampaign(Long campaignId) {
         return campaignRepository.existsByIdAndStatus(campaignId, CampaignStatus.ACTIVE);
+    }
+
+    /** Landing URL (advertiser's website page) of the offer the campaign belongs to. */
+    @Transactional(readOnly = true)
+    public Optional<String> findLandingUrl(Long campaignId) {
+        return campaignRepository.findLandingUrlByCampaignId(campaignId);
     }
 }
