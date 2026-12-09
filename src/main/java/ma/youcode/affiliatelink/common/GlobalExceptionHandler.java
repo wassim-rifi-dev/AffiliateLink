@@ -1,6 +1,7 @@
 package ma.youcode.affiliatelink.common;
 
 import lombok.extern.slf4j.Slf4j;
+import ma.youcode.affiliatelink.common.exception.AlreadyParticipatingException;
 import ma.youcode.affiliatelink.common.exception.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exception.CampaignNotFoundException;
 import ma.youcode.affiliatelink.common.exception.CompanyNameAlreadyExistsException;
@@ -136,6 +137,20 @@ public class GlobalExceptionHandler {
         );
 
         problem.setTitle("Invalid status transition");
+
+        return problem;
+    }
+
+    @ExceptionHandler(AlreadyParticipatingException.class)
+    public ProblemDetail handleAlreadyParticipating(AlreadyParticipatingException exception) {
+        log.warn("409 Already participating: {}", exception.getMessage());
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                exception.getMessage()
+        );
+
+        problem.setTitle("Already participating");
 
         return problem;
     }
