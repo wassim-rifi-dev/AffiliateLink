@@ -1,7 +1,7 @@
 package ma.youcode.affiliatelink.profile.service.impl;
 
 import ma.youcode.affiliatelink.profile.service.PublisherService;
-
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
