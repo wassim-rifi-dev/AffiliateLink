@@ -6,10 +6,12 @@ import ma.youcode.affiliatelink.affiliate.dto.request.PostbackRequestDTO;
 import ma.youcode.affiliatelink.affiliate.dto.response.PostbackResult;
 import ma.youcode.affiliatelink.affiliate.mapper.ConversionMapper;
 import ma.youcode.affiliatelink.affiliate.model.entity.Click;
+import ma.youcode.affiliatelink.affiliate.model.entity.Commission;
 import ma.youcode.affiliatelink.affiliate.model.entity.Conversion;
 import ma.youcode.affiliatelink.affiliate.model.entity.Participation;
 import ma.youcode.affiliatelink.affiliate.model.enums.ConversionType;
 import ma.youcode.affiliatelink.affiliate.repository.ClickRepository;
+import ma.youcode.affiliatelink.affiliate.repository.CommissionRepository;
 import ma.youcode.affiliatelink.affiliate.repository.ConversionRepository;
 import ma.youcode.affiliatelink.affiliate.repository.ParticipationRepository;
 import ma.youcode.affiliatelink.affiliate.service.PostbackService;
@@ -49,6 +51,8 @@ public class PostbackServiceImpl implements PostbackService {
 
     private final ConversionRepository conversionRepository;
 
+    private final CommissionRepository commissionRepository;
+
     private final ConversionMapper conversionMapper;
 
     private final ProfileApi profileApi;
@@ -83,7 +87,9 @@ public class PostbackServiceImpl implements PostbackService {
         if (existing.isPresent()) {
             log.info("Duplicate postback ignored: conversionId={}, clickId={}",
                     existing.get().getId(), dto.clickId());
-            return new PostbackResult(conversionMapper.toResponseDTO(existing.get()), false);
+            Commission existingCommission = commissionRepository.findByConversionId(existing.get().getId())
+                    .orElse(null);
+            return new PostbackResult(conversionMapper.toResponseDTO(existing.get(), existingCommission), false);
         }
 
         // Attribution window of 30 days (409)
@@ -96,7 +102,12 @@ public class PostbackServiceImpl implements PostbackService {
         }
 
         // The conversion must match the campaign payout model (409)
-        BigDecimal commission = computeCommission(campaign, dto);
+        BigDecimal commissionAmount = computeCommission(campaign, dto);
+
+        // Charge the commission to the campaign budget under a row lock (409 "Budget épuisé").
+        // Two simultaneous postbacks on the same campaign wait for each other here, so the second one
+        // sees the budget already consumed by the first. Rolled back with this transaction on failure.
+        BigDecimal remainingBudget = offerApi.reserveBudget(campaign.id(), commissionAmount);
 
         Conversion conversion = conversionRepository.save(Conversion.builder()
                 .clickId(click.getClickId())
@@ -106,13 +117,22 @@ public class PostbackServiceImpl implements PostbackService {
                 .orderId(dto.orderId())
                 .type(dto.type())
                 .amount(dto.amount())
-                .commission(commission)
                 .build());
 
-        log.info("Conversion recorded: conversionId={}, campaignId={}, publisherId={}, type={}, commission={}",
-                conversion.getId(), campaign.id(), participation.getPublisherId(), dto.type(), commission);
+        Commission commission = commissionRepository.save(Commission.builder()
+                .conversionId(conversion.getId())
+                .campaignId(campaign.id())
+                .publisherId(participation.getPublisherId())
+                .advertiserId(campaign.advertiserId())
+                .amount(commissionAmount)
+                .build());
 
-        return new PostbackResult(conversionMapper.toResponseDTO(conversion), true);
+        log.info("Conversion recorded: conversionId={}, commissionId={}, campaignId={}, publisherId={}, type={}, "
+                        + "commission={}, remainingBudget={}",
+                conversion.getId(), commission.getId(), campaign.id(), participation.getPublisherId(), dto.type(),
+                commissionAmount, remainingBudget);
+
+        return new PostbackResult(conversionMapper.toResponseDTO(conversion, commission), true);
     }
 
     private Profile currentAdvertiser() {

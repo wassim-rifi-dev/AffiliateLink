@@ -3,7 +3,9 @@ package ma.youcode.affiliatelink.common;
 import lombok.extern.slf4j.Slf4j;
 import ma.youcode.affiliatelink.common.exception.AffiliateLinkNotFoundException;
 import ma.youcode.affiliatelink.common.exception.AlreadyParticipatingException;
+import ma.youcode.affiliatelink.common.exception.BudgetExhaustedException;
 import ma.youcode.affiliatelink.common.exception.ClickNotFoundException;
+import ma.youcode.affiliatelink.common.exception.CommissionNotFoundException;
 import ma.youcode.affiliatelink.common.exception.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exception.CampaignNotFoundException;
 import ma.youcode.affiliatelink.common.exception.CompanyNameAlreadyExistsException;
@@ -153,6 +155,34 @@ public class GlobalExceptionHandler {
         );
 
         problem.setTitle("Affiliate link not found");
+
+        return problem;
+    }
+
+    @ExceptionHandler(BudgetExhaustedException.class)
+    public ProblemDetail handleBudgetExhausted(BudgetExhaustedException exception) {
+        log.warn("409 Budget exhausted: {}", exception.getMessage());
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                exception.getMessage()
+        );
+
+        problem.setTitle("Budget épuisé");
+
+        return problem;
+    }
+
+    @ExceptionHandler(CommissionNotFoundException.class)
+    public ProblemDetail handleCommissionNotFound(CommissionNotFoundException exception) {
+        log.warn("404 Commission not found: {}", exception.getMessage());
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage()
+        );
+
+        problem.setTitle("Commission not found");
 
         return problem;
     }
