@@ -1,7 +1,6 @@
 package ma.youcode.affiliatelink.affiliate.dto.response;
 
 import lombok.Builder;
-import ma.youcode.affiliatelink.affiliate.model.enums.ConversionStatus;
 import ma.youcode.affiliatelink.affiliate.model.enums.ConversionType;
 
 import java.math.BigDecimal;
@@ -17,7 +16,6 @@ public record ConversionResponseDTO(
         String orderId,
         ConversionType type,
         BigDecimal amount,
-        BigDecimal commission,
-        ConversionStatus status,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        CommissionResponseDTO commission
 ) {}
