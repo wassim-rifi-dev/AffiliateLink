@@ -1,0 +1,160 @@
+package ma.youcode.affiliatelink.affiliate.service.impl;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import ma.youcode.affiliatelink.affiliate.dto.request.PostbackRequestDTO;
+import ma.youcode.affiliatelink.affiliate.dto.response.PostbackResult;
+import ma.youcode.affiliatelink.affiliate.mapper.ConversionMapper;
+import ma.youcode.affiliatelink.affiliate.model.entity.Click;
+import ma.youcode.affiliatelink.affiliate.model.entity.Conversion;
+import ma.youcode.affiliatelink.affiliate.model.entity.Participation;
+import ma.youcode.affiliatelink.affiliate.model.enums.ConversionType;
+import ma.youcode.affiliatelink.affiliate.repository.ClickRepository;
+import ma.youcode.affiliatelink.affiliate.repository.ConversionRepository;
+import ma.youcode.affiliatelink.affiliate.repository.ParticipationRepository;
+import ma.youcode.affiliatelink.affiliate.service.PostbackService;
+import ma.youcode.affiliatelink.common.exception.BusinessRuleException;
+import ma.youcode.affiliatelink.common.exception.CampaignNotFoundException;
+import ma.youcode.affiliatelink.common.exception.ClickNotFoundException;
+import ma.youcode.affiliatelink.common.exception.ProfileNotExistException;
+import ma.youcode.affiliatelink.offer.CampaignInfo;
+import ma.youcode.affiliatelink.offer.OfferApi;
+import ma.youcode.affiliatelink.profile.ProfileApi;
+import ma.youcode.affiliatelink.profile.model.entity.Advertiser;
+import ma.youcode.affiliatelink.profile.model.entity.Profile;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class PostbackServiceImpl implements PostbackService {
+
+    /** A conversion is only attributed if it happens within this many days after the click. */
+    static final int ATTRIBUTION_WINDOW_DAYS = 30;
+
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+
+    private final ClickRepository clickRepository;
+
+    private final ParticipationRepository participationRepository;
+
+    private final ConversionRepository conversionRepository;
+
+    private final ConversionMapper conversionMapper;
+
+    private final ProfileApi profileApi;
+
+    private final OfferApi offerApi;
+
+    @Transactional
+    @Override
+    public PostbackResult declareConversion(PostbackRequestDTO dto) {
+        Profile advertiser = currentAdvertiser();
+
+        // Find the click (404)
+        Click click = clickRepository.findByClickId(dto.clickId())
+                .orElseThrow(() -> new ClickNotFoundException("Click not found with id: " + dto.clickId()));
+
+        Participation participation = participationRepository.findById(click.getParticipationId())
+                .orElseThrow(() -> new ClickNotFoundException("Click not found with id: " + dto.clickId()));
+
+        CampaignInfo campaign = offerApi.findCampaign(participation.getCampaignId())
+                .orElseThrow(() -> new CampaignNotFoundException(
+                        "Campaign not found with id: " + participation.getCampaignId()));
+
+        // The click must belong to one of this advertiser's campaigns (403)
+        if (!campaign.advertiserId().equals(advertiser.getId())) {
+            log.warn("Postback rejected: click belongs to another advertiser, advertiserId={}, campaignId={}",
+                    advertiser.getId(), campaign.id());
+            throw new AccessDeniedException("This click does not belong to one of your campaigns");
+        }
+
+        // Same postback sent again: return the existing conversion (200)
+        Optional<Conversion> existing = conversionRepository.findByClickIdAndOrderId(dto.clickId(), dto.orderId());
+        if (existing.isPresent()) {
+            log.info("Duplicate postback ignored: conversionId={}, clickId={}",
+                    existing.get().getId(), dto.clickId());
+            return new PostbackResult(conversionMapper.toResponseDTO(existing.get()), false);
+        }
+
+        // Attribution window of 30 days (409)
+        LocalDateTime now = LocalDateTime.now();
+        if (click.getClickedAt().plusDays(ATTRIBUTION_WINDOW_DAYS).isBefore(now)) {
+            log.warn("Postback rejected: attribution window expired, clickId={}, clickedAt={}",
+                    dto.clickId(), click.getClickedAt());
+            throw new BusinessRuleException(
+                    "The conversion happened more than " + ATTRIBUTION_WINDOW_DAYS + " days after the click");
+        }
+
+        // The conversion must match the campaign payout model (409)
+        BigDecimal commission = computeCommission(campaign, dto);
+
+        Conversion conversion = conversionRepository.save(Conversion.builder()
+                .clickId(click.getClickId())
+                .participationId(participation.getId())
+                .campaignId(campaign.id())
+                .publisherId(participation.getPublisherId())
+                .orderId(dto.orderId())
+                .type(dto.type())
+                .amount(dto.amount())
+                .commission(commission)
+                .build());
+
+        log.info("Conversion recorded: conversionId={}, campaignId={}, publisherId={}, type={}, commission={}",
+                conversion.getId(), campaign.id(), participation.getPublisherId(), dto.type(), commission);
+
+        return new PostbackResult(conversionMapper.toResponseDTO(conversion), true);
+    }
+
+    private Profile currentAdvertiser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new AccessDeniedException("Profile is not authenticated");
+        }
+
+        Profile profile = profileApi.findProfileByEmail(authentication.getName())
+                .orElseThrow(() -> new ProfileNotExistException("Advertiser not found."));
+
+        if (!(profile instanceof Advertiser)) {
+            log.warn("Postback rejected: profile is not an advertiser, profileId={}", profile.getId());
+            throw new AccessDeniedException("Only advertisers can send a postback");
+        }
+
+        return profile;
+    }
+
+    /**
+     * CPC pays clicks, never conversions. CPL pays leads. CPA_FIXED / CPA_PERCENT pay sales,
+     * and CPA_PERCENT needs the sale amount to compute the commission.
+     */
+    private BigDecimal computeCommission(CampaignInfo campaign, PostbackRequestDTO dto) {
+        BigDecimal commission = switch (campaign.payoutModel()) {
+            case CPC -> null;
+            case CPL -> dto.type() == ConversionType.LEAD ? campaign.payoutValue() : null;
+            case CPA_FIXED -> dto.type() == ConversionType.SALE ? campaign.payoutValue() : null;
+            case CPA_PERCENT -> dto.type() == ConversionType.SALE && dto.amount() != null
+                    && dto.amount().compareTo(BigDecimal.ZERO) > 0
+                    ? dto.amount().multiply(campaign.payoutValue()).divide(HUNDRED, 2, RoundingMode.HALF_UP)
+                    : null;
+        };
+
+        if (commission == null) {
+            log.warn("Postback rejected: conversion incompatible with campaign, campaignId={}, payoutModel={}, type={}",
+                    campaign.id(), campaign.payoutModel(), dto.type());
+            throw new BusinessRuleException("Conversion of type " + dto.type()
+                    + " is not compatible with a " + campaign.payoutModel() + " campaign");
+        }
+
+        return commission;
+    }
+}

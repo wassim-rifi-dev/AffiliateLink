@@ -27,6 +27,18 @@ public class OfferApi {
         return campaignRepository.existsByIdAndStatus(campaignId, CampaignStatus.ACTIVE);
     }
 
+    @Transactional(readOnly = true)
+    public Optional<CampaignInfo> findCampaign(Long campaignId) {
+        return campaignRepository.findById(campaignId)
+                .map(campaign -> new CampaignInfo(
+                        campaign.getId(),
+                        campaign.getOffer().getAdvertiserId(),
+                        campaign.getStatus(),
+                        campaign.getPayoutModel(),
+                        campaign.getPayoutValue()
+                ));
+    }
+
     /** Landing URL (advertiser's website page) of the offer the campaign belongs to. */
     @Transactional(readOnly = true)
     public Optional<String> findLandingUrl(Long campaignId) {
