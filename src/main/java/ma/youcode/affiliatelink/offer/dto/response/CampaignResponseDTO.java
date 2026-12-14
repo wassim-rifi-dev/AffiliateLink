@@ -15,6 +15,8 @@ public record CampaignResponseDTO(
         LocalDate startDate,
         LocalDate endDate,
         BigDecimal budget,
+        BigDecimal reservedBudget,
+        BigDecimal remainingBudget,
         PayoutModel payoutModel,
         BigDecimal payoutValue,
         CampaignStatus status

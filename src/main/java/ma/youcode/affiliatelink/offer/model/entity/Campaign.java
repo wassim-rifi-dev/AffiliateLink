@@ -5,6 +5,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import ma.youcode.affiliatelink.common.exception.BudgetExhaustedException;
 import ma.youcode.affiliatelink.common.exception.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exception.InvalidStatusTransitionException;
 import ma.youcode.affiliatelink.offer.model.enums.CampaignStatus;
@@ -34,6 +35,14 @@ public class Campaign {
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal budget;
+
+    /**
+     * Sum of the commissions charged to the budget (EN_ATTENTE + VALIDEE).
+     * A REFUSEE commission gives its amount back.
+     */
+    @Column(name = "reserved_budget", nullable = false, precision = 12, scale = 2,
+            columnDefinition = "numeric(12,2) default 0 not null")
+    private BigDecimal reservedBudget = BigDecimal.ZERO;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "payout_model", nullable = false, length = 20)
@@ -69,6 +78,36 @@ public class Campaign {
         this.payoutModel = payoutModel;
         this.payoutValue = payoutValue;
         this.status = CampaignStatus.DRAFT;
+    }
+
+    public BigDecimal getRemainingBudget() {
+        return budget.subtract(reservedBudget);
+    }
+
+    /**
+     * Charges a commission to the budget. Must be called on a row locked with PESSIMISTIC_WRITE,
+     * otherwise two concurrent reservations could both see enough budget.
+     */
+    public void reserveBudget(BigDecimal amount) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Reserved amount must be strictly positive");
+        }
+        if (getRemainingBudget().compareTo(amount) < 0) {
+            throw new BudgetExhaustedException(
+                    "Budget exhausted: remaining " + getRemainingBudget() + ", required " + amount);
+        }
+        this.reservedBudget = reservedBudget.add(amount);
+    }
+
+    /** Gives back the amount of a refused commission. */
+    public void releaseBudget(BigDecimal amount) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Released amount must be strictly positive");
+        }
+        if (reservedBudget.compareTo(amount) < 0) {
+            throw new IllegalStateException("Cannot release more than the reserved budget");
+        }
+        this.reservedBudget = reservedBudget.subtract(amount);
     }
 
     public void transitionTo(CampaignStatus target, LocalDate today) {
