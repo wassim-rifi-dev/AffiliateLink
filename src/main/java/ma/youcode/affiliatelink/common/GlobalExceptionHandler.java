@@ -3,6 +3,7 @@ package ma.youcode.affiliatelink.common;
 import lombok.extern.slf4j.Slf4j;
 import ma.youcode.affiliatelink.common.exception.AffiliateLinkNotFoundException;
 import ma.youcode.affiliatelink.common.exception.AlreadyParticipatingException;
+import ma.youcode.affiliatelink.common.exception.ClickNotFoundException;
 import ma.youcode.affiliatelink.common.exception.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exception.CampaignNotFoundException;
 import ma.youcode.affiliatelink.common.exception.CompanyNameAlreadyExistsException;
@@ -152,6 +153,20 @@ public class GlobalExceptionHandler {
         );
 
         problem.setTitle("Affiliate link not found");
+
+        return problem;
+    }
+
+    @ExceptionHandler(ClickNotFoundException.class)
+    public ProblemDetail handleClickNotFound(ClickNotFoundException exception) {
+        log.warn("404 Click not found");
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage()
+        );
+
+        problem.setTitle("Click not found");
 
         return problem;
     }
