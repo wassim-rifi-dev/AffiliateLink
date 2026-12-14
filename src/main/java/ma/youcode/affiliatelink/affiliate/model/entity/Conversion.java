@@ -6,7 +6,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import ma.youcode.affiliatelink.affiliate.model.enums.ConversionStatus;
 import ma.youcode.affiliatelink.affiliate.model.enums.ConversionType;
 
 import java.math.BigDecimal;
@@ -47,16 +46,9 @@ public class Conversion {
     @Column(nullable = false, length = 20, updatable = false)
     private ConversionType type;
 
+    /** Sale amount declared by the advertiser (null for a lead). The commission lives in {@link Commission}. */
     @Column(precision = 12, scale = 2, updatable = false)
     private BigDecimal amount;
-
-    @Column(nullable = false, precision = 12, scale = 2)
-    private BigDecimal commission;
-
-    @Builder.Default
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private ConversionStatus status = ConversionStatus.PENDING;
 
     @Builder.Default
     @Column(name = "created_at", nullable = false, updatable = false)
