@@ -19,10 +19,12 @@ import ma.youcode.affiliatelink.common.exception.ProfileNotExistException;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageConversionException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.BindException;
 import org.springframework.web.ErrorResponse;
@@ -327,6 +329,66 @@ public class GlobalExceptionHandler {
                 );
 
         problem.setProperty("errors", errors);
+
+        return problem;
+    }
+
+    /** Malformed JSON or unknown enum value (e.g. "decision": "OK"): 400 instead of falling through to /error. */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ProblemDetail handleNotReadable(HttpMessageNotReadableException exception) {
+        log.warn("400 Bad Request: unreadable request body");
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                "Request body is malformed or contains an invalid value"
+        );
+
+        problem.setTitle("Malformed request");
+
+        return problem;
+    }
+
+    /** Two decisions on the same commission/campaign at the same time: the row lock could not be taken. */
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ProblemDetail handleLockFailure(PessimisticLockingFailureException exception) {
+        log.warn("409 Lock failure: {}", exception.getClass().getSimpleName());
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                "The resource is being modified by another request, please retry"
+        );
+
+        problem.setTitle("Concurrent modification");
+
+        return problem;
+    }
+
+    /** Domain guard violated by the input (e.g. blank refusal reason, non-positive amount). */
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ProblemDetail handleIllegalArgument(IllegalArgumentException exception) {
+        log.warn("400 Invalid argument: {}", exception.getMessage());
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                exception.getMessage()
+        );
+
+        problem.setTitle("Invalid argument");
+
+        return problem;
+    }
+
+    /** Domain state forbids the operation (e.g. releasing more than the reserved budget). */
+    @ExceptionHandler(IllegalStateException.class)
+    public ProblemDetail handleIllegalState(IllegalStateException exception) {
+        log.warn("409 Invalid state: {}", exception.getMessage());
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                exception.getMessage()
+        );
+
+        problem.setTitle("Invalid state");
 
         return problem;
     }

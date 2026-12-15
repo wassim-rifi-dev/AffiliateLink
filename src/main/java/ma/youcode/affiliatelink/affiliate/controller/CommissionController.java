@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import ma.youcode.affiliatelink.affiliate.dto.request.RejectCommissionRequestDTO;
+import ma.youcode.affiliatelink.affiliate.dto.request.ReviewCommissionRequestDTO;
 import ma.youcode.affiliatelink.affiliate.dto.response.CommissionResponseDTO;
 import ma.youcode.affiliatelink.affiliate.dto.response.EarningsResponseDTO;
 import ma.youcode.affiliatelink.affiliate.model.enums.CommissionStatus;
@@ -18,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/commissions")
+@RequestMapping({"/api/v1/commissions", "/api/commissions"})
 @RequiredArgsConstructor
 public class CommissionController {
     private final CommissionService commissionService;
@@ -41,6 +42,23 @@ public class CommissionController {
         log.debug("GET /api/commissions/earnings");
 
         return ResponseEntity.ok(commissionService.getMyEarnings());
+    }
+
+    /**
+     * Feature 5 — review of a commission by the advertiser who owns its campaign.
+     * {"decision": "VALIDER"} or {"decision": "REFUSER", "reason": "..."}.
+     * RBAC: ADVERTISER only. Ownership: the commission must belong to one of their campaigns (else 403).
+     * A VALIDEE or REFUSEE commission can no longer change (409).
+     */
+    @PreAuthorize("hasRole('ADVERTISER')")
+    @PatchMapping("/{id}")
+    public ResponseEntity<CommissionResponseDTO> review(
+            @PathVariable Long id,
+            @Valid @RequestBody ReviewCommissionRequestDTO dto
+    ) {
+        log.debug("PATCH /api/v1/commissions/{}: decision={}", id, dto.decision());
+
+        return ResponseEntity.ok(commissionService.review(id, dto.decision(), dto.reason()));
     }
 
     @PreAuthorize("hasRole('ADVERTISER')")

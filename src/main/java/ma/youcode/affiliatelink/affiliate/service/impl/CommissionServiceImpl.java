@@ -6,6 +6,7 @@ import ma.youcode.affiliatelink.affiliate.dto.response.CommissionResponseDTO;
 import ma.youcode.affiliatelink.affiliate.dto.response.EarningsResponseDTO;
 import ma.youcode.affiliatelink.affiliate.mapper.CommissionMapper;
 import ma.youcode.affiliatelink.affiliate.model.entity.Commission;
+import ma.youcode.affiliatelink.affiliate.model.enums.CommissionDecision;
 import ma.youcode.affiliatelink.affiliate.model.enums.CommissionStatus;
 import ma.youcode.affiliatelink.affiliate.repository.CommissionRepository;
 import ma.youcode.affiliatelink.affiliate.service.CommissionService;
@@ -79,6 +80,15 @@ public class CommissionServiceImpl implements CommissionService {
                 commissionId, commission.getCampaignId(), commission.getAmount(), remaining);
 
         return commissionMapper.toResponseDTO(commission);
+    }
+
+    @Transactional
+    @Override
+    public CommissionResponseDTO review(Long commissionId, CommissionDecision decision, String reason) {
+        return switch (decision) {
+            case VALIDER -> approve(commissionId);
+            case REFUSER -> reject(commissionId, reason);
+        };
     }
 
     @Transactional(readOnly = true)
