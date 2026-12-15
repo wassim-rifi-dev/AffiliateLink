@@ -37,6 +37,8 @@ public class SecurityConfig {
                 .formLogin(FormLoginConfigurer::disable)
                 .httpBasic(HttpBasicConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
+                    // error dispatch: lets Spring render the real status (405, 415...) instead of a 401
+                    .requestMatchers("/error").permitAll()
                     .requestMatchers("/api/auth/logout").authenticated()
                     .requestMatchers("/api/auth/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/r/**").permitAll()
