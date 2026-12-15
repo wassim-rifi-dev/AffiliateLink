@@ -26,6 +26,10 @@ jwt:
 affiliate:
   link:
     base-url: ${AFFILIATE_LINK_BASE_URL:http://localhost:8080/r}
+  postback:
+    # each advertiser may send at most `rate-limit` postbacks per `window`
+    rate-limit: 5
+    window: 60s
 
 admin:
   email: ${ADMIN_EMAIL:}

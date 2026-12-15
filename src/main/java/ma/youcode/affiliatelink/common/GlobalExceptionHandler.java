@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import ma.youcode.affiliatelink.common.exception.AffiliateLinkNotFoundException;
 import ma.youcode.affiliatelink.common.exception.AlreadyParticipatingException;
 import ma.youcode.affiliatelink.common.exception.BudgetExhaustedException;
+import ma.youcode.affiliatelink.common.exception.RateLimitExceededException;
 import ma.youcode.affiliatelink.common.exception.ClickNotFoundException;
 import ma.youcode.affiliatelink.common.exception.CommissionNotFoundException;
 import ma.youcode.affiliatelink.common.exception.BusinessRuleException;
@@ -21,7 +22,9 @@ import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.data.core.PropertyReferenceException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageConversionException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -346,6 +349,23 @@ public class GlobalExceptionHandler {
         problem.setTitle("Malformed request");
 
         return problem;
+    }
+
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ResponseEntity<ProblemDetail> handleRateLimitExceeded(RateLimitExceededException exception) {
+        log.warn("429 Too many requests: retryAfter={}s", exception.getRetryAfterSeconds());
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.TOO_MANY_REQUESTS,
+                exception.getMessage()
+        );
+
+        problem.setTitle("Too many requests");
+        problem.setProperty("retryAfterSeconds", exception.getRetryAfterSeconds());
+
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(exception.getRetryAfterSeconds()))
+                .body(problem);
     }
 
     /** Two decisions on the same commission/campaign at the same time: the row lock could not be taken. */
