@@ -1,5 +1,6 @@
 package ma.youcode.affiliatelink.affiliate.service.impl;
 
+import ma.youcode.affiliatelink.affiliate.service.BudgetExhaustionPublisher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import ma.youcode.affiliatelink.affiliate.dto.request.PostbackRequestDTO;
@@ -59,6 +60,8 @@ public class PostbackServiceImpl implements PostbackService {
 
     private final OfferApi offerApi;
 
+    private final BudgetExhaustionPublisher budgetExhaustionPublisher;
+
     @Transactional
     @Override
     public PostbackResult declareConversion(PostbackRequestDTO dto) {
@@ -108,6 +111,9 @@ public class PostbackServiceImpl implements PostbackService {
         // Two simultaneous postbacks on the same campaign wait for each other here, so the second one
         // sees the budget already consumed by the first. Rolled back with this transaction on failure.
         BigDecimal remainingBudget = offerApi.reserveBudget(campaign.id(), commissionAmount);
+
+        // Budget reached 0: tell the offer module (delivered only if this transaction commits)
+        budgetExhaustionPublisher.publishIfExhausted(campaign.id(), remainingBudget);
 
         Conversion conversion = conversionRepository.save(Conversion.builder()
                 .clickId(click.getClickId())

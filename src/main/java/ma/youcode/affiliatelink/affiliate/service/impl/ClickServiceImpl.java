@@ -4,6 +4,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import ma.youcode.affiliatelink.affiliate.model.entity.Click;
+import ma.youcode.affiliatelink.affiliate.model.entity.Commission;
+import ma.youcode.affiliatelink.affiliate.repository.CommissionRepository;
+import ma.youcode.affiliatelink.affiliate.service.BudgetExhaustionPublisher;
+import ma.youcode.affiliatelink.offer.CampaignInfo;
+import ma.youcode.affiliatelink.offer.model.enums.PayoutModel;
 import ma.youcode.affiliatelink.affiliate.model.entity.Participation;
 import ma.youcode.affiliatelink.affiliate.model.enums.ParticipationStatus;
 import ma.youcode.affiliatelink.affiliate.repository.ClickRepository;
@@ -17,11 +22,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
@@ -35,6 +42,10 @@ public class ClickServiceImpl implements ClickService {
     private final ClickRepository clickRepository;
 
     private final OfferApi offerApi;
+
+    private final CommissionRepository commissionRepository;
+
+    private final BudgetExhaustionPublisher budgetExhaustionPublisher;
 
     @Transactional
     @Override
@@ -61,12 +72,42 @@ public class ClickServiceImpl implements ClickService {
         boolean billable = !clickRepository.existsByParticipationIdAndIpHashAndClickedAtAfter(
                 participation.getId(), ipHash, LocalDateTime.now().minusHours(24));
 
+        // CPC: every billable click is paid, charged to the budget under the campaign row lock
+        CampaignInfo campaign = offerApi.findCampaign(participation.getCampaignId())
+                .orElseThrow(() -> new CampaignNotFoundException("Campaign not found with id: " + participation.getCampaignId()));
+        Optional<BigDecimal> remainingBudget = Optional.empty();
+
+        if (billable && campaign.payoutModel() == PayoutModel.CPC) {
+            remainingBudget = offerApi.tryReserveBudget(campaign.id(), campaign.payoutValue());
+            if (remainingBudget.isEmpty()) {
+                // what is left cannot pay one more click: the visitor is still redirected, the click is not paid
+                billable = false;
+                budgetExhaustionPublisher.publish(campaign.id(), "remaining budget lower than CPC");
+            }
+        }
+
         Click click = clickRepository.save(Click.builder()
                 .clickId(generateUniqueClickId())
                 .participationId(participation.getId())
                 .ipHash(ipHash)
                 .billable(billable)
                 .build());
+
+        if (remainingBudget.isPresent()) {
+            Commission commission = commissionRepository.save(Commission.builder()
+                    .clickId(click.getClickId())
+                    .campaignId(campaign.id())
+                    .publisherId(participation.getPublisherId())
+                    .advertiserId(campaign.advertiserId())
+                    .amount(campaign.payoutValue())
+                    .build());
+
+            log.info("CPC commission recorded: commissionId={}, clickId={}, campaignId={}, amount={}, remainingBudget={}",
+                    commission.getId(), click.getClickId(), campaign.id(), campaign.payoutValue(), remainingBudget.get());
+
+            // budget reached 0: BudgetEpuise -> offer pauses the campaign -> participations suspended
+            budgetExhaustionPublisher.publishIfExhausted(campaign.id(), remainingBudget.get());
+        }
 
         log.info("Click recorded: clickId={}, participationId={}, campaignId={}, billable={}",
                 click.getClickId(), participation.getId(), participation.getCampaignId(), billable);

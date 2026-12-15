@@ -10,6 +10,7 @@ import org.mapstruct.Mapping;
 public interface ConversionMapper {
 
     @Mapping(target = "id", source = "conversion.id")
+    @Mapping(target = "clickId", source = "conversion.clickId")
     @Mapping(target = "campaignId", source = "conversion.campaignId")
     @Mapping(target = "publisherId", source = "conversion.publisherId")
     @Mapping(target = "amount", source = "conversion.amount")
