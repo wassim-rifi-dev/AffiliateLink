@@ -8,6 +8,8 @@ import ma.youcode.affiliatelink.common.exception.CampaignNotFoundException;
 import ma.youcode.affiliatelink.offer.model.entity.Campaign;
 import ma.youcode.affiliatelink.offer.model.enums.CampaignStatus;
 import ma.youcode.affiliatelink.offer.repository.CampaignRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,6 +49,12 @@ public class OfferApi {
                         campaign.getPayoutModel(),
                         campaign.getPayoutValue()
                 ));
+    }
+
+    /** Paginated budget view of the advertiser's campaigns (dashboard). */
+    @Transactional(readOnly = true)
+    public Page<CampaignBudgetInfo> findCampaignBudgets(Long advertiserId, Pageable pageable) {
+        return campaignRepository.findBudgetsByAdvertiserId(advertiserId, pageable);
     }
 
     /** Landing URL (advertiser's website page) of the offer the campaign belongs to. */
