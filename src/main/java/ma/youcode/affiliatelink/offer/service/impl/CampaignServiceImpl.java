@@ -17,6 +17,8 @@ import ma.youcode.affiliatelink.offer.repository.OfferRepository;
 import ma.youcode.affiliatelink.profile.ProfileApi;
 import ma.youcode.affiliatelink.profile.model.entity.Advertiser;
 import ma.youcode.affiliatelink.profile.model.entity.Profile;
+import ma.youcode.affiliatelink.offer.CampagneMiseEnPause;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
@@ -36,6 +38,7 @@ public class CampaignServiceImpl implements CampaignService {
     private final OfferRepository offerRepository;
     private final CampaignMapper campaignMapper;
     private final ProfileApi profileApi;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     @Override
@@ -127,6 +130,10 @@ public class CampaignServiceImpl implements CampaignService {
 
         log.info("Campaign status changed: campaignId={}, from={}, to={}",
                 id, previousStatus, campaign.getStatus());
+
+        if (campaign.getStatus() == CampaignStatus.PAUSED) {
+            publishPaused(campaign.getId(), CampagneMiseEnPause.Reason.PAUSED_BY_ADVERTISER);
+        }
     }
 
     @Transactional
@@ -135,10 +142,41 @@ public class CampaignServiceImpl implements CampaignService {
         List<Campaign> activeCampaigns =
                 campaignRepository.findByOfferAdvertiserIdAndStatus(advertiserId, CampaignStatus.ACTIVE);
 
-        activeCampaigns.forEach(Campaign::pause);
+        activeCampaigns.forEach(campaign -> {
+            campaign.pause();
+            publishPaused(campaign.getId(), CampagneMiseEnPause.Reason.ADVERTISER_SUSPENDED);
+        });
 
         log.info("Active campaigns paused for suspended advertiser: advertiserId={}, pausedCount={}",
                 advertiserId, activeCampaigns.size());
+    }
+
+    @Transactional
+    @Override
+    public void pauseCampaignForExhaustedBudget(Long campaignId) {
+        Campaign campaign = campaignRepository.findById(campaignId)
+                .orElseThrow(() -> new CampaignNotFoundException("Campaign not found with id: " + campaignId));
+
+        // the event may be delivered again (publication registry): only an ACTIVE campaign is paused
+        if (campaign.getStatus() != CampaignStatus.ACTIVE) {
+            log.info("Budget exhausted but campaign not active, nothing to do: campaignId={}, status={}",
+                    campaignId, campaign.getStatus());
+            return;
+        }
+
+        campaign.pause();
+
+        log.info("Campaign paused, budget exhausted: campaignId={}, budget={}, remaining={}",
+                campaignId, campaign.getBudget(), campaign.getRemainingBudget());
+
+        publishPaused(campaignId, CampagneMiseEnPause.Reason.BUDGET_EPUISE);
+    }
+
+    /** Published inside the current transaction: delivered to listeners only once it commits. */
+    private void publishPaused(Long campaignId, CampagneMiseEnPause.Reason reason) {
+        eventPublisher.publishEvent(new CampagneMiseEnPause(campaignId, reason));
+
+        log.info("CampagneMiseEnPause event published: campaignId={}, reason={}", campaignId, reason);
     }
 
     @Transactional(readOnly = true)

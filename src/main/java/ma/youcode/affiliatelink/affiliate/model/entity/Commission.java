@@ -11,6 +11,7 @@ import ma.youcode.affiliatelink.common.exception.InvalidStatusTransitionExceptio
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Builder
 @Getter
@@ -19,7 +20,10 @@ import java.time.LocalDateTime;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Table(
         name = "commissions",
-        uniqueConstraints = @UniqueConstraint(name = "uk_commission_conversion", columnNames = {"conversion_id"}),
+        uniqueConstraints = {
+                @UniqueConstraint(name = "uk_commission_conversion", columnNames = {"conversion_id"}),
+                @UniqueConstraint(name = "uk_commission_click", columnNames = {"click_id"})
+        },
         indexes = {
                 @Index(name = "idx_commission_advertiser_status", columnList = "advertiser_id, status"),
                 @Index(name = "idx_commission_publisher_status", columnList = "publisher_id, status")
@@ -30,8 +34,13 @@ public class Commission {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "conversion_id", nullable = false, updatable = false)
+    /** Conversion that generated the commission (CPL / CPA). Null for a CPC commission. */
+    @Column(name = "conversion_id", updatable = false)
     private Long conversionId;
+
+    /** Billable click that generated the commission (CPC only). */
+    @Column(name = "click_id", updatable = false)
+    private UUID clickId;
 
     @Column(name = "campaign_id", nullable = false, updatable = false)
     private Long campaignId;

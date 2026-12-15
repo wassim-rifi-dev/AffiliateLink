@@ -82,6 +82,27 @@ public class OfferApi {
         return campaign.getRemainingBudget();
     }
 
+    /**
+     * Like {@link #reserveBudget} but never throws when the budget is too low: returns empty instead.
+     * Used for CPC clicks, where the visitor must still be redirected (the click is just not billed).
+     * An exception would mark the caller's transaction rollback-only even if caught.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<BigDecimal> tryReserveBudget(Long campaignId, BigDecimal amount) {
+        Campaign campaign = lockCampaign(campaignId);
+        if (campaign.getRemainingBudget().compareTo(amount) < 0) {
+            log.info("Budget too low to reserve: campaignId={}, amount={}, remaining={}",
+                    campaignId, amount, campaign.getRemainingBudget());
+            return Optional.empty();
+        }
+        campaign.reserveBudget(amount);
+
+        log.info("Budget reserved: campaignId={}, amount={}, remaining={}",
+                campaignId, amount, campaign.getRemainingBudget());
+
+        return Optional.of(campaign.getRemainingBudget());
+    }
+
     /** Gives back the amount of a refused commission, under the same lock. */
     @Transactional(propagation = Propagation.MANDATORY)
     public BigDecimal releaseBudget(Long campaignId, BigDecimal amount) {

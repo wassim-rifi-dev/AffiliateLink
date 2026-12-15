@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import ma.youcode.affiliatelink.affiliate.dto.response.ParticipationResponseDTO;
 import ma.youcode.affiliatelink.affiliate.mapper.ParticipationMapper;
 import ma.youcode.affiliatelink.affiliate.model.entity.Participation;
+import ma.youcode.affiliatelink.affiliate.model.enums.ParticipationStatus;
 import ma.youcode.affiliatelink.affiliate.repository.ParticipationRepository;
 import ma.youcode.affiliatelink.affiliate.service.ParticipationService;
 import ma.youcode.affiliatelink.common.exception.AlreadyParticipatingException;
@@ -17,6 +18,8 @@ import ma.youcode.affiliatelink.profile.model.entity.Profile;
 import ma.youcode.affiliatelink.profile.model.entity.Publisher;
 import ma.youcode.affiliatelink.profile.model.enums.ProfileStatus;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -104,5 +107,40 @@ public class ParticipationServiceImpl implements ParticipationService {
 
     private String buildAffiliateLink(String affiliateCode) {
         return affiliateLinkBaseUrl + "/" + affiliateCode;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public Page<ParticipationResponseDTO> getMyParticipations(ParticipationStatus status, Pageable pageable) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new AccessDeniedException("Profile is not authenticated");
+        }
+
+        Profile profile = profileApi.findProfileByEmail(authentication.getName())
+                .orElseThrow(() -> new ProfileNotExistException("Publisher not found."));
+
+        if (!(profile instanceof Publisher)) {
+            throw new AccessDeniedException("Only publishers have participations.");
+        }
+
+        Page<Participation> page = status == null
+                ? participationRepository.findByPublisherId(profile.getId(), pageable)
+                : participationRepository.findByPublisherIdAndStatus(profile.getId(), status, pageable);
+
+        return page.map(participation ->
+                participationMapper.toResponseDTO(participation, buildAffiliateLink(participation.getAffiliateCode())));
+    }
+
+    @Transactional
+    @Override
+    public int suspendParticipationsOfCampaign(Long campaignId) {
+        int suspended = participationRepository.updateStatusByCampaignId(
+                campaignId, ParticipationStatus.ACTIVE, ParticipationStatus.SUSPENDED);
+
+        log.info("Participations suspended, campaign paused: campaignId={}, suspendedCount={}", campaignId, suspended);
+
+        return suspended;
     }
 }
