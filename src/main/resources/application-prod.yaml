@@ -1,5 +1,6 @@
 # Profile "prod": deployed environment (SPRING_PROFILES_ACTIVE=prod).
 # Every environment-specific value comes from an environment variable, with no local default.
+# Secrets (DB_PASSWORD, JWT_SECRET, see application.yaml) never have a default either: a missing one stops the startup.
 spring:
   # the database is provided by the platform, never by Docker Compose
   docker:

@@ -44,6 +44,17 @@ Les deux lisent `.env` (`DB_PASSWORD`, `JWT_SECRET`, `ADMIN_*`) ; `compose.prod.
 Sur une base prod vide, le schéma n'existe pas encore et `ddl-auto=validate` refuse de démarrer :
 lancer une première fois avec `DB_DDL_AUTO=update docker compose -f compose.prod.yaml up -d --build`, puis sans.
 
+## Secrets
+
+Aucun secret n'est dans le dépôt. `DB_PASSWORD` et `JWT_SECRET` sont lus depuis l'environnement
+(`${DB_PASSWORD}`, `${JWT_SECRET}`), **sans valeur par défaut** : si l'un manque, l'application ne démarre pas,
+en `dev` comme en `prod`. `SecretsConfigTest` fait échouer le build si une valeur par défaut est ajoutée.
+
+- En local : copier `.env.example` en `.env` (ignoré par Git) et le remplir.
+- En prod : définir les variables sur la plateforme (ou dans le `.env` du serveur pour `compose.prod.yaml`).
+- `JWT_SECRET` : au moins 32 octets, par ex. `openssl rand -base64 48`.
+- Collection Postman : les identifiants admin viennent des variables `adminEmail` / `adminPassword` (vides dans le fichier).
+
 ## Configuration `affiliate.*`
 
 Toutes les règles métier sont dans `src/main/resources/application.yaml`, sous `affiliate.*`.
