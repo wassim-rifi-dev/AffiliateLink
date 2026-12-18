@@ -1,0 +1,17 @@
+# Profile "dev": local PostgreSQL only, the application runs on the host (./mvnw spring-boot:run).
+# Started and stopped automatically by spring-boot-docker-compose (spring.docker.compose.file in application-dev.yaml).
+# Manual use: docker compose -f compose.dev.yaml up -d
+services:
+  postgres:
+    image: 'postgres:18'
+    environment:
+      - 'POSTGRES_DB=affiliatelink_db'
+      - 'POSTGRES_PASSWORD=${DB_PASSWORD:? Set DB_PASSWORD in .env}'
+      - 'POSTGRES_USER=affiliate'
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql
+
+volumes:
+  postgres_data:

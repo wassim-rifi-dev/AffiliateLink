@@ -3,6 +3,7 @@ package ma.youcode.affiliatelink.affiliate.service.impl;
 import ma.youcode.affiliatelink.affiliate.service.BudgetExhaustionPublisher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import ma.youcode.affiliatelink.affiliate.config.AttributionProperties;
 import ma.youcode.affiliatelink.affiliate.dto.request.PostbackRequestDTO;
 import ma.youcode.affiliatelink.affiliate.dto.response.PostbackResult;
 import ma.youcode.affiliatelink.affiliate.mapper.ConversionMapper;
@@ -16,6 +17,7 @@ import ma.youcode.affiliatelink.affiliate.repository.CommissionRepository;
 import ma.youcode.affiliatelink.affiliate.repository.ConversionRepository;
 import ma.youcode.affiliatelink.affiliate.repository.ParticipationRepository;
 import ma.youcode.affiliatelink.affiliate.service.PostbackService;
+import ma.youcode.affiliatelink.common.exception.BudgetExhaustedException;
 import ma.youcode.affiliatelink.common.exception.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exception.CampaignNotFoundException;
 import ma.youcode.affiliatelink.common.exception.ClickNotFoundException;
@@ -33,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -40,9 +43,6 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class PostbackServiceImpl implements PostbackService {
-
-    /** A conversion is only attributed if it happens within this many days after the click. */
-    static final int ATTRIBUTION_WINDOW_DAYS = 30;
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
@@ -62,6 +62,9 @@ public class PostbackServiceImpl implements PostbackService {
 
     private final BudgetExhaustionPublisher budgetExhaustionPublisher;
 
+    /** A conversion is only attributed if it happens within affiliate.attribution.window after the click. */
+    private final AttributionProperties attributionProperties;
+
     @Transactional
     @Override
     public PostbackResult declareConversion(PostbackRequestDTO dto) {
@@ -69,10 +72,10 @@ public class PostbackServiceImpl implements PostbackService {
 
         // Find the click (404)
         Click click = clickRepository.findByClickId(dto.clickId())
-                .orElseThrow(() -> new ClickNotFoundException("Click not found with id: " + dto.clickId()));
+                .orElseThrow(() -> unknownClick(dto, advertiser));
 
         Participation participation = participationRepository.findById(click.getParticipationId())
-                .orElseThrow(() -> new ClickNotFoundException("Click not found with id: " + dto.clickId()));
+                .orElseThrow(() -> unknownClick(dto, advertiser));
 
         CampaignInfo campaign = offerApi.findCampaign(participation.getCampaignId())
                 .orElseThrow(() -> new CampaignNotFoundException(
@@ -80,28 +83,30 @@ public class PostbackServiceImpl implements PostbackService {
 
         // The click must belong to one of this advertiser's campaigns (403)
         if (!campaign.advertiserId().equals(advertiser.getId())) {
-            log.warn("Postback rejected: click belongs to another advertiser, advertiserId={}, campaignId={}",
-                    advertiser.getId(), campaign.id());
+            log.warn("Postback rejected: reason={}, clickId={}, orderId={}, advertiserId={}, campaignId={}",
+                    "CLICK_OF_ANOTHER_ADVERTISER", dto.clickId(), dto.orderId(), advertiser.getId(), campaign.id());
             throw new AccessDeniedException("This click does not belong to one of your campaigns");
         }
 
         // Same postback sent again: return the existing conversion (200)
         Optional<Conversion> existing = conversionRepository.findByClickIdAndOrderId(dto.clickId(), dto.orderId());
         if (existing.isPresent()) {
-            log.info("Duplicate postback ignored: conversionId={}, clickId={}",
-                    existing.get().getId(), dto.clickId());
+            log.info("Postback duplicate ignored: conversionId={}, clickId={}, orderId={}, campaignId={}",
+                    existing.get().getId(), dto.clickId(), dto.orderId(), campaign.id());
             Commission existingCommission = commissionRepository.findByConversionId(existing.get().getId())
                     .orElse(null);
             return new PostbackResult(conversionMapper.toResponseDTO(existing.get(), existingCommission), false);
         }
 
-        // Attribution window of 30 days (409)
+        // Attribution window, affiliate.attribution.window (409)
+        Duration attributionWindow = attributionProperties.window();
         LocalDateTime now = LocalDateTime.now();
-        if (click.getClickedAt().plusDays(ATTRIBUTION_WINDOW_DAYS).isBefore(now)) {
-            log.warn("Postback rejected: attribution window expired, clickId={}, clickedAt={}",
-                    dto.clickId(), click.getClickedAt());
+        if (click.getClickedAt().plus(attributionWindow).isBefore(now)) {
+            log.warn("Postback rejected: reason={}, clickId={}, orderId={}, campaignId={}, clickedAt={}, window={}",
+                    "ATTRIBUTION_WINDOW_EXPIRED", dto.clickId(), dto.orderId(), campaign.id(), click.getClickedAt(),
+                    attributionWindow);
             throw new BusinessRuleException(
-                    "The conversion happened more than " + ATTRIBUTION_WINDOW_DAYS + " days after the click");
+                    "The conversion happened more than " + describe(attributionWindow) + " after the click");
         }
 
         // The conversion must match the campaign payout model (409)
@@ -110,7 +115,14 @@ public class PostbackServiceImpl implements PostbackService {
         // Charge the commission to the campaign budget under a row lock (409 "Budget épuisé").
         // Two simultaneous postbacks on the same campaign wait for each other here, so the second one
         // sees the budget already consumed by the first. Rolled back with this transaction on failure.
-        BigDecimal remainingBudget = offerApi.reserveBudget(campaign.id(), commissionAmount);
+        BigDecimal remainingBudget;
+        try {
+            remainingBudget = offerApi.reserveBudget(campaign.id(), commissionAmount);
+        } catch (BudgetExhaustedException exception) {
+            log.warn("Postback rejected: reason={}, clickId={}, orderId={}, campaignId={}, commission={}",
+                    "BUDGET_EXHAUSTED", dto.clickId(), dto.orderId(), campaign.id(), commissionAmount);
+            throw exception;
+        }
 
         // Budget reached 0: tell the offer module (delivered only if this transaction commits)
         budgetExhaustionPublisher.publishIfExhausted(campaign.id(), remainingBudget);
@@ -133,12 +145,37 @@ public class PostbackServiceImpl implements PostbackService {
                 .amount(commissionAmount)
                 .build());
 
-        log.info("Conversion recorded: conversionId={}, commissionId={}, campaignId={}, publisherId={}, type={}, "
-                        + "commission={}, remainingBudget={}",
-                conversion.getId(), commission.getId(), campaign.id(), participation.getPublisherId(), dto.type(),
-                commissionAmount, remainingBudget);
+        log.info("Postback accepted: conversionId={}, clickId={}, orderId={}, campaignId={}, publisherId={}, type={}, "
+                        + "saleAmount={}",
+                conversion.getId(), dto.clickId(), dto.orderId(), campaign.id(), participation.getPublisherId(),
+                dto.type(), dto.amount());
+        log.info("Commission created: commissionId={}, source={}, conversionId={}, campaignId={}, publisherId={}, "
+                        + "amount={}, status={}, remainingBudget={}",
+                commission.getId(), "CONVERSION", conversion.getId(), campaign.id(), participation.getPublisherId(),
+                commissionAmount, commission.getStatus(), remainingBudget);
 
         return new PostbackResult(conversionMapper.toResponseDTO(conversion, commission), true);
+    }
+
+    /** Unknown click id (404), logged as a refused postback before the exception is thrown. */
+    private static ClickNotFoundException unknownClick(PostbackRequestDTO dto, Profile advertiser) {
+        log.warn("Postback rejected: reason={}, clickId={}, orderId={}, advertiserId={}",
+                "UNKNOWN_CLICK", dto.clickId(), dto.orderId(), advertiser.getId());
+        return new ClickNotFoundException("Click not found with id: " + dto.clickId());
+    }
+
+    /** "30 days", "12 hours", "45 minutes"... for error messages. */
+    private static String describe(Duration duration) {
+        if (duration.toSeconds() % 86400 == 0 && duration.toDays() > 0) {
+            return duration.toDays() + " days";
+        }
+        if (duration.toSeconds() % 3600 == 0 && duration.toHours() > 0) {
+            return duration.toHours() + " hours";
+        }
+        if (duration.toSeconds() % 60 == 0 && duration.toMinutes() > 0) {
+            return duration.toMinutes() + " minutes";
+        }
+        return duration.toSeconds() + " seconds";
     }
 
     private Profile currentAdvertiser() {
@@ -152,7 +189,7 @@ public class PostbackServiceImpl implements PostbackService {
                 .orElseThrow(() -> new ProfileNotExistException("Advertiser not found."));
 
         if (!(profile instanceof Advertiser)) {
-            log.warn("Postback rejected: profile is not an advertiser, profileId={}", profile.getId());
+            log.warn("Postback rejected: reason={}, profileId={}", "NOT_AN_ADVERTISER", profile.getId());
             throw new AccessDeniedException("Only advertisers can send a postback");
         }
 
@@ -175,8 +212,9 @@ public class PostbackServiceImpl implements PostbackService {
         };
 
         if (commission == null) {
-            log.warn("Postback rejected: conversion incompatible with campaign, campaignId={}, payoutModel={}, type={}",
-                    campaign.id(), campaign.payoutModel(), dto.type());
+            log.warn("Postback rejected: reason={}, clickId={}, orderId={}, campaignId={}, payoutModel={}, type={}",
+                    "INCOMPATIBLE_WITH_PAYOUT_MODEL", dto.clickId(), dto.orderId(), campaign.id(),
+                    campaign.payoutModel(), dto.type());
             throw new BusinessRuleException("Conversion of type " + dto.type()
                     + " is not compatible with a " + campaign.payoutModel() + " campaign");
         }

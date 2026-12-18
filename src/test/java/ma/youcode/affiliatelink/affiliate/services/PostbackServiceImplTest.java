@@ -1,17 +1,20 @@
 package ma.youcode.affiliatelink.affiliate.services;
 
+import ma.youcode.affiliatelink.affiliate.config.AttributionProperties;
 import ma.youcode.affiliatelink.affiliate.dto.request.PostbackRequestDTO;
 import ma.youcode.affiliatelink.affiliate.dto.response.ConversionResponseDTO;
 import ma.youcode.affiliatelink.affiliate.dto.response.PostbackResult;
 import ma.youcode.affiliatelink.affiliate.mapper.ConversionMapper;
 import ma.youcode.affiliatelink.affiliate.model.entity.Click;
+import ma.youcode.affiliatelink.affiliate.model.entity.Commission;
 import ma.youcode.affiliatelink.affiliate.model.entity.Conversion;
 import ma.youcode.affiliatelink.affiliate.model.entity.Participation;
-import ma.youcode.affiliatelink.affiliate.model.enums.ConversionStatus;
 import ma.youcode.affiliatelink.affiliate.model.enums.ConversionType;
 import ma.youcode.affiliatelink.affiliate.repository.ClickRepository;
+import ma.youcode.affiliatelink.affiliate.repository.CommissionRepository;
 import ma.youcode.affiliatelink.affiliate.repository.ConversionRepository;
 import ma.youcode.affiliatelink.affiliate.repository.ParticipationRepository;
+import ma.youcode.affiliatelink.affiliate.service.BudgetExhaustionPublisher;
 import ma.youcode.affiliatelink.affiliate.service.impl.PostbackServiceImpl;
 import ma.youcode.affiliatelink.common.exception.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exception.ClickNotFoundException;
@@ -27,7 +30,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
@@ -35,6 +37,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -42,6 +45,8 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -72,11 +77,24 @@ class PostbackServiceImplTest {
     @Mock
     private OfferApi offerApi;
 
-    @InjectMocks
+    @Mock
+    private CommissionRepository commissionRepository;
+
+    @Mock
+    private BudgetExhaustionPublisher budgetExhaustionPublisher;
+
     private PostbackServiceImpl postbackService;
+
+    /** Builds the service with the given affiliate.attribution.window. */
+    private PostbackServiceImpl serviceWithAttributionWindow(Duration window) {
+        return new PostbackServiceImpl(clickRepository, participationRepository, conversionRepository,
+                commissionRepository, conversionMapper, profileApi, offerApi, budgetExhaustionPublisher,
+                new AttributionProperties(window));
+    }
 
     @BeforeEach
     void authenticate() {
+        postbackService = serviceWithAttributionWindow(Duration.ofDays(30));
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(EMAIL, null, List.of()));
     }
@@ -101,6 +119,13 @@ class PostbackServiceImplTest {
                 CAMPAIGN_ID, campaignOwnerId, CampaignStatus.ACTIVE, model, new BigDecimal(payoutValue))));
     }
 
+    private void newConversionAccepted() {
+        when(conversionRepository.findByClickIdAndOrderId(CLICK_ID, "ORDER-42")).thenReturn(Optional.empty());
+        when(offerApi.reserveBudget(eq(CAMPAIGN_ID), any(BigDecimal.class))).thenReturn(new BigDecimal("1000"));
+        when(conversionRepository.save(any(Conversion.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(commissionRepository.save(any(Commission.class))).thenAnswer(inv -> inv.getArgument(0));
+    }
+
     private static PostbackRequestDTO sale(String amount) {
         return new PostbackRequestDTO(CLICK_ID, "ORDER-42", ConversionType.SALE,
                 amount == null ? null : new BigDecimal(amount));
@@ -110,34 +135,33 @@ class PostbackServiceImplTest {
     void validPostback_createsConversionWithPercentCommission() {
         loggedInAsSalma();
         clickExists(LocalDateTime.now().minusDays(2), SALMA_ID, PayoutModel.CPA_PERCENT, "10");
-        when(conversionRepository.findByClickIdAndOrderId(CLICK_ID, "ORDER-42")).thenReturn(Optional.empty());
-        when(conversionRepository.save(any(Conversion.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(conversionMapper.toResponseDTO(any(Conversion.class))).thenReturn(ConversionResponseDTO.builder().build());
+        newConversionAccepted();
+        when(conversionMapper.toResponseDTO(any(Conversion.class), any(Commission.class)))
+                .thenReturn(ConversionResponseDTO.builder().build());
 
         PostbackResult result = postbackService.declareConversion(sale("249.90"));
 
         assertTrue(result.created());
-        ArgumentCaptor<Conversion> saved = ArgumentCaptor.forClass(Conversion.class);
-        verify(conversionRepository).save(saved.capture());
-        Conversion conversion = saved.getValue();
-        assertEquals(new BigDecimal("24.99"), conversion.getCommission());
-        assertEquals(7L, conversion.getPublisherId());
-        assertEquals(CAMPAIGN_ID, conversion.getCampaignId());
-        assertEquals(ConversionStatus.PENDING, conversion.getStatus());
+        ArgumentCaptor<Conversion> savedConversion = ArgumentCaptor.forClass(Conversion.class);
+        verify(conversionRepository).save(savedConversion.capture());
+        assertEquals(7L, savedConversion.getValue().getPublisherId());
+        assertEquals(CAMPAIGN_ID, savedConversion.getValue().getCampaignId());
+        ArgumentCaptor<Commission> savedCommission = ArgumentCaptor.forClass(Commission.class);
+        verify(commissionRepository).save(savedCommission.capture());
+        assertEquals(new BigDecimal("24.99"), savedCommission.getValue().getAmount());
     }
 
     @Test
     void validPostback_fixedCommission() {
         loggedInAsSalma();
         clickExists(LocalDateTime.now().minusDays(29), SALMA_ID, PayoutModel.CPA_FIXED, "15.00");
-        when(conversionRepository.findByClickIdAndOrderId(CLICK_ID, "ORDER-42")).thenReturn(Optional.empty());
-        when(conversionRepository.save(any(Conversion.class))).thenAnswer(inv -> inv.getArgument(0));
+        newConversionAccepted();
 
         postbackService.declareConversion(sale(null));
 
-        ArgumentCaptor<Conversion> saved = ArgumentCaptor.forClass(Conversion.class);
-        verify(conversionRepository).save(saved.capture());
-        assertEquals(new BigDecimal("15.00"), saved.getValue().getCommission());
+        ArgumentCaptor<Commission> saved = ArgumentCaptor.forClass(Commission.class);
+        verify(commissionRepository).save(saved.capture());
+        assertEquals(new BigDecimal("15.00"), saved.getValue().getAmount());
     }
 
     @Test
@@ -146,7 +170,8 @@ class PostbackServiceImplTest {
         clickExists(LocalDateTime.now().minusDays(40), SALMA_ID, PayoutModel.CPA_FIXED, "15.00");
         Conversion existing = Conversion.builder().id(5L).clickId(CLICK_ID).orderId("ORDER-42").build();
         when(conversionRepository.findByClickIdAndOrderId(CLICK_ID, "ORDER-42")).thenReturn(Optional.of(existing));
-        when(conversionMapper.toResponseDTO(existing)).thenReturn(ConversionResponseDTO.builder().id(5L).build());
+        when(commissionRepository.findByConversionId(5L)).thenReturn(Optional.empty());
+        when(conversionMapper.toResponseDTO(eq(existing), isNull())).thenReturn(ConversionResponseDTO.builder().id(5L).build());
 
         PostbackResult result = postbackService.declareConversion(sale("10"));
 
@@ -180,6 +205,33 @@ class PostbackServiceImplTest {
 
         assertThrows(BusinessRuleException.class, () -> postbackService.declareConversion(sale("10")));
         verify(conversionRepository, never()).save(any());
+    }
+
+    @Test
+    void attributionWindowComesFromConfiguration_shorterWindowRejectsClick() {
+        // same 10-day-old click: accepted with 30d, rejected once affiliate.attribution.window=7d
+        postbackService = serviceWithAttributionWindow(Duration.ofDays(7));
+        loggedInAsSalma();
+        clickExists(LocalDateTime.now().minusDays(10), SALMA_ID, PayoutModel.CPA_FIXED, "15.00");
+        when(conversionRepository.findByClickIdAndOrderId(CLICK_ID, "ORDER-42")).thenReturn(Optional.empty());
+
+        BusinessRuleException error = assertThrows(BusinessRuleException.class,
+                () -> postbackService.declareConversion(sale("10")));
+        assertTrue(error.getMessage().contains("7 days"), error.getMessage());
+        verify(conversionRepository, never()).save(any());
+    }
+
+    @Test
+    void attributionWindowComesFromConfiguration_longerWindowAcceptsClick() {
+        // a 40-day-old click is out of the default 30d window, but inside affiliate.attribution.window=60d
+        postbackService = serviceWithAttributionWindow(Duration.ofDays(60));
+        loggedInAsSalma();
+        clickExists(LocalDateTime.now().minusDays(40), SALMA_ID, PayoutModel.CPA_FIXED, "15.00");
+        newConversionAccepted();
+
+        PostbackResult result = postbackService.declareConversion(sale(null));
+
+        assertTrue(result.created());
     }
 
     @Test

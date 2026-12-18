@@ -1,0 +1,30 @@
+  # Profile "dev": local machine (SPRING_PROFILES_ACTIVE=dev, the default when nothing is set).
+spring:
+  # PostgreSQL started by Docker Compose (compose.dev.yaml), also for @SpringBootTest
+  docker:
+    compose:
+      file: compose.dev.yaml
+      skip:
+        in-tests: false
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/affiliatelink_db
+    username: affiliate
+
+  jpa:
+    # schema created / updated by Hibernate on the local database
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+affiliate:
+  link:
+    base-url: ${AFFILIATE_LINK_BASE_URL:http://localhost:8080/r}
+
+# plain text logs (Spring Boot default pattern), console + logs/affiliatelink.log
+logging:
+  level:
+    ma.youcode.affiliatelink: DEBUG

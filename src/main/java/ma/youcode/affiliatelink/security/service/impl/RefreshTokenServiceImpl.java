@@ -3,6 +3,7 @@ package ma.youcode.affiliatelink.security.service.impl;
 import lombok.RequiredArgsConstructor;
 import ma.youcode.affiliatelink.profile.model.entity.Profile;
 import ma.youcode.affiliatelink.profile.model.enums.ProfileStatus;
+import ma.youcode.affiliatelink.security.config.JwtProperties;
 import ma.youcode.affiliatelink.security.dto.RotatedRefreshToken;
 import ma.youcode.affiliatelink.security.entity.RefreshToken;
 import ma.youcode.affiliatelink.common.exception.InvalidRefreshTokenException;
@@ -24,6 +25,8 @@ import java.util.HexFormat;
 public class RefreshTokenServiceImpl implements RefreshTokenService {
     private final RefreshTokenRepository refreshTokenRepository;
 
+    private final JwtProperties jwtProperties;
+
     @Override
     @Transactional
     public String createRefreshToken(Profile profile) {
@@ -39,7 +42,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         RefreshToken refreshToken = RefreshToken.builder()
                 .tokenHash(hashToken(rawToken))
                 .profile(profile)
-                .expiresAt(LocalDateTime.now().plusDays(7))
+                .expiresAt(LocalDateTime.now().plus(jwtProperties.refreshTokenExpiration()))
                 .revoked(false)
                 .build();
 

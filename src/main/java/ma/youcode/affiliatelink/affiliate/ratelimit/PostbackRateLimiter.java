@@ -6,7 +6,6 @@ import io.github.bucket4j.ConsumptionProbe;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import ma.youcode.affiliatelink.common.exception.RateLimitExceededException;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -22,7 +21,6 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-@EnableConfigurationProperties(PostbackRateLimitProperties.class)
 public class PostbackRateLimiter {
 
     private final PostbackRateLimitProperties properties;
@@ -39,8 +37,9 @@ public class PostbackRateLimiter {
             // round up: never tell the client to retry before the refill actually happens
             long retryAfter = Math.max(1, (long) Math.ceil(probe.getNanosToWaitForRefill() / (double) TimeUnit.SECONDS.toNanos(1)));
 
-            log.warn("Postback rate limit exceeded: advertiser={}, limit={}/{}s, retryAfter={}s",
-                    advertiserKey, properties.rateLimit(), properties.window().toSeconds(), retryAfter);
+            // advertiserKey is the login email: personal data, never logged
+            log.warn("Postback limited: reason={}, limit={}, windowSeconds={}, retryAfterSeconds={}",
+                    "RATE_LIMIT_EXCEEDED", properties.rateLimit(), properties.window().toSeconds(), retryAfter);
 
             throw new RateLimitExceededException(
                     "Too many postbacks: limit is " + properties.rateLimit() + " per "

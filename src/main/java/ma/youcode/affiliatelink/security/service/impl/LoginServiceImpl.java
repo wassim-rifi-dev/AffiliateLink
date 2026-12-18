@@ -44,7 +44,8 @@ public class LoginServiceImpl implements LoginService {
                     )
             );
         } catch (AuthenticationException e) {
-            log.warn("Failed login attempt: email={}", requestDTO.email());
+            // no email in the logs (personal data): only the kind of failure
+            log.warn("Login rejected: reason={}", e.getClass().getSimpleName());
             throw new InvalidCredentialsException("Invalid email or password.");
         }
 

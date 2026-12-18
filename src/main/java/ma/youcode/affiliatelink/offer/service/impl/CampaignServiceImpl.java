@@ -166,7 +166,7 @@ public class CampaignServiceImpl implements CampaignService {
 
         campaign.pause();
 
-        log.info("Campaign paused, budget exhausted: campaignId={}, budget={}, remaining={}",
+        log.debug("Budget exhausted: campaignId={}, budget={}, remaining={}",
                 campaignId, campaign.getBudget(), campaign.getRemainingBudget());
 
         publishPaused(campaignId, CampagneMiseEnPause.Reason.BUDGET_EPUISE);
@@ -176,7 +176,7 @@ public class CampaignServiceImpl implements CampaignService {
     private void publishPaused(Long campaignId, CampagneMiseEnPause.Reason reason) {
         eventPublisher.publishEvent(new CampagneMiseEnPause(campaignId, reason));
 
-        log.info("CampagneMiseEnPause event published: campaignId={}, reason={}", campaignId, reason);
+        log.info("Campaign paused: campaignId={}, reason={}", campaignId, reason);
     }
 
     @Transactional(readOnly = true)

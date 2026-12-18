@@ -3,6 +3,7 @@ package ma.youcode.affiliatelink.affiliate.service.impl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import ma.youcode.affiliatelink.affiliate.dto.response.ParticipationResponseDTO;
+import ma.youcode.affiliatelink.affiliate.config.AffiliateLinkProperties;
 import ma.youcode.affiliatelink.affiliate.mapper.ParticipationMapper;
 import ma.youcode.affiliatelink.affiliate.model.entity.Participation;
 import ma.youcode.affiliatelink.affiliate.model.enums.ParticipationStatus;
@@ -17,7 +18,6 @@ import ma.youcode.affiliatelink.profile.ProfileApi;
 import ma.youcode.affiliatelink.profile.model.entity.Profile;
 import ma.youcode.affiliatelink.profile.model.entity.Publisher;
 import ma.youcode.affiliatelink.profile.model.enums.ProfileStatus;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
@@ -35,9 +35,6 @@ import java.util.stream.IntStream;
 @RequiredArgsConstructor
 public class ParticipationServiceImpl implements ParticipationService {
 
-    @Value("${affiliate.link.base-url}")
-    private String affiliateLinkBaseUrl;
-
     private final SecureRandom random = new SecureRandom();
 
     private final ParticipationRepository participationRepository;
@@ -47,6 +44,8 @@ public class ParticipationServiceImpl implements ParticipationService {
     private final ProfileApi profileApi;
 
     private final OfferApi offerApi;
+
+    private final AffiliateLinkProperties affiliateLinkProperties;
 
     @Transactional
     @Override
@@ -99,14 +98,14 @@ public class ParticipationServiceImpl implements ParticipationService {
 
     private String generateUniqueAffiliateCode() {
         return IntStream.range(0, 5)
-                .mapToObj(i -> UUID.randomUUID().toString().substring(0, 12))
+                .mapToObj(i -> UUID.randomUUID().toString().replace("-", "").substring(0, affiliateLinkProperties.codeLength()))
                 .filter(code -> !participationRepository.existsByAffiliateCode(code))
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("Unable to generate unique code"));
     }
 
     private String buildAffiliateLink(String affiliateCode) {
-        return affiliateLinkBaseUrl + "/" + affiliateCode;
+        return affiliateLinkProperties.baseUrl() + "/" + affiliateCode;
     }
 
     @Transactional(readOnly = true)

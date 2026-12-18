@@ -3,8 +3,9 @@ package ma.youcode.affiliatelink.security.service.impl;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import lombok.RequiredArgsConstructor;
+import ma.youcode.affiliatelink.security.config.JwtProperties;
 import ma.youcode.affiliatelink.security.service.JwtService;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
@@ -13,13 +14,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
 @Service
+@RequiredArgsConstructor
 public class JwtServiceImpl implements JwtService {
 
-    @Value("${jwt.secret}")
-    String secret;
-
-    @Value("${jwt.expiration}")
-    long expiration;
+    private final JwtProperties jwtProperties;
 
     @Override
     public String generateAccessToken(UserDetails userDetails) {
@@ -27,7 +25,7 @@ public class JwtServiceImpl implements JwtService {
                 .subject(userDetails.getUsername())
                 .issuedAt(new Date())
                 .expiration(new Date(
-                        System.currentTimeMillis() + expiration
+                        System.currentTimeMillis() + jwtProperties.accessTokenExpiration().toMillis()
                 ))
                 .signWith(getSigningKey())
                 .compact();
@@ -56,6 +54,6 @@ public class JwtServiceImpl implements JwtService {
     }
 
     private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        return Keys.hmacShaKeyFor(jwtProperties.secret().getBytes(StandardCharsets.UTF_8));
     }
 }

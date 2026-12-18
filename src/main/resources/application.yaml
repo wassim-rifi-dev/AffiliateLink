@@ -1,49 +1,77 @@
+# Common settings, shared by every profile.
+# Environment-specific settings live in application-dev.yaml / application-prod.yaml,
+# selected with SPRING_PROFILES_ACTIVE=dev|prod (dev when nothing is set).
 spring:
   application:
     name: affiliatelink
 
+  profiles:
+    default: dev
+
   config:
     import: optional:file:.env[.properties]
 
-  docker:
-    compose:
-      skip:
-        in-tests: false
-
   datasource:
-    url: jdbc:postgresql://localhost:5432/affiliatelink_db
-    username: affiliate
     password: ${DB_PASSWORD}
-
-  jpa:
-    hibernate:
-      ddl-auto: update
 
   flyway:
     # schema is created by Hibernate; Flyway only applies targeted fixes (V2+) on an existing database
     baseline-on-migrate: true
     baseline-version: 1
 
-jwt:
-  secret: ${JWT_SECRET}
-  expiration: 900000
-
+# Business settings, bound to @ConfigurationProperties records (durations: 30d, 24h, 15m, 60s...)
 affiliate:
+  jwt:
+    # HMAC key, at least 32 bytes (JwtProperties)
+    secret: ${JWT_SECRET}
+    access-token-expiration: 15m
+    refresh-token-expiration: 7d
+  admin:
+    # admin account created at startup when none exists; empty = no seeding (AdminProperties)
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
   link:
-    base-url: ${AFFILIATE_LINK_BASE_URL:http://localhost:8080/r}
+    # affiliate link given to publishers = <base-url>/<code> (AffiliateLinkProperties); base-url is set per profile
+    code-length: 12
+  attribution:
+    # a postback is only attributed if it arrives within `window` after the click (AttributionProperties)
+    window: 30d
+  click:
+    # two clicks from the same IP on the same link within this delay: only the first one is billable (ClickProperties)
+    billable-interval: 24h
   postback:
-    # each advertiser may send at most `rate-limit` postbacks per `window`
+    # each advertiser may send at most `rate-limit` postbacks per `window` (PostbackRateLimitProperties)
     rate-limit: 5
     window: 60s
-
-admin:
-  email: ${ADMIN_EMAIL:}
-  password: ${ADMIN_PASSWORD:}
 
 logging:
   file:
     name: logs/affiliatelink.log
   level:
     root: INFO
-    ma.youcode.affiliatelink: DEBUG
     org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver: ERROR
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+info:
+  app:
+    name: AffiliateLink
+    description: Affiliate marketing management platform
+    version: 1.0.0
+
+    contact:
+      email: contact@affiliatelink.com
+      website: https://affiliatelink.com
+
+    developer:
+      name: Development Team
+      organization: AffiliateLink

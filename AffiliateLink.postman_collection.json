@@ -1141,7 +1141,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"admin@affiliatelink.ma\",\n  \"password\": \"Password123!\"\n}",
+                  "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1176,7 +1176,7 @@
                     },
                     "body": {
                       "mode": "raw",
-                      "raw": "{\n  \"email\": \"admin@affiliatelink.ma\",\n  \"password\": \"Password123!\"\n}",
+                      "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
                       "options": {
                         "raw": {
                           "language": "json"
@@ -1334,7 +1334,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"admin@affiliatelink.ma\",\n  \"password\": \"MauvaisPass999\"\n}",
+                  "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"MauvaisPass999\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1368,7 +1368,7 @@
                     },
                     "body": {
                       "mode": "raw",
-                      "raw": "{\n  \"email\": \"admin@affiliatelink.ma\",\n  \"password\": \"MauvaisPass999\"\n}",
+                      "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"MauvaisPass999\"\n}",
                       "options": {
                         "raw": {
                           "language": "json"
@@ -16312,6 +16312,20 @@
           ]
         }
       ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "adminEmail",
+      "value": "",
+      "type": "string",
+      "description": "ADMIN_EMAIL de votre .env"
+    },
+    {
+      "key": "adminPassword",
+      "value": "",
+      "type": "string",
+      "description": "ADMIN_PASSWORD de votre .env (ne pas commiter la valeur)"
     }
   ]
 }
