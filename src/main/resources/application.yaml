@@ -61,3 +61,17 @@ management:
     health:
       probes:
         enabled: true
+
+info:
+  app:
+    name: AffiliateLink
+    description: Affiliate marketing management platform
+    version: 1.0.0
+
+    contact:
+      email: contact@affiliatelink.com
+      website: https://affiliatelink.com
+
+    developer:
+      name: Development Team
+      organization: AffiliateLink
