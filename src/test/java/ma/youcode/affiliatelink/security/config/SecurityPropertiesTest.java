@@ -12,6 +12,7 @@ import ma.youcode.affiliatelink.security.service.impl.JwtServiceImpl;
 import ma.youcode.affiliatelink.security.service.impl.RefreshTokenServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.boot.context.properties.bind.validation.BindValidationException;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.security.core.userdetails.User;
@@ -72,14 +73,16 @@ class SecurityPropertiesTest {
     void tooShortSecretFailsAtStartup() {
         contextRunner
                 .withPropertyValues("JWT_SECRET=too-short")
-                .run(context -> assertThat(context).hasFailed());
+                .run(context -> assertThat(context).getFailure()
+                        .hasRootCauseInstanceOf(BindValidationException.class)
+                        .rootCause().hasMessageContaining("affiliate.jwt.secret"));
     }
 
     @Test
     void invalidDurationFailsAtStartup() {
         contextRunner
                 .withPropertyValues("affiliate.jwt.access-token-expiration=0s")
-                .run(context -> assertThat(context).hasFailed());
+                .run(context -> assertThat(context).getFailure().hasRootCauseInstanceOf(BindValidationException.class));
     }
 
     /** Generates an access token with the given config and returns its lifetime in seconds (exp - iat). */

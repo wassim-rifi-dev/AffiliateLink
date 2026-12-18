@@ -1,35 +1,27 @@
 package ma.youcode.affiliatelink.security.config;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
+import org.springframework.validation.annotation.Validated;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
 /**
- * affiliate.jwt.*: signing secret and lifetime of the access / refresh tokens.
+ * JWT authentication.
  *
- * @param secret                 HMAC-SHA key, at least 32 bytes (256 bits) as required by HS256
- * @param accessTokenExpiration  lifetime of a JWT access token (e.g. {@code 15m})
- * @param refreshTokenExpiration lifetime of a refresh token (e.g. {@code 7d})
+ * @param secret                 HMAC signing key, at least 32 characters (256 bits, required by HS256)
+ * @param accessTokenExpiration  lifetime of a JWT access token
+ * @param refreshTokenExpiration lifetime of a refresh token
  */
+@Validated
 @ConfigurationProperties(prefix = "affiliate.jwt")
 public record JwtProperties(
-        String secret,
-        @DefaultValue("15m") Duration accessTokenExpiration,
-        @DefaultValue("7d") Duration refreshTokenExpiration
+        @NotBlank @Size(min = 32) String secret,
+        @NotNull @DurationMin(seconds = 1) @DefaultValue("15m") Duration accessTokenExpiration,
+        @NotNull @DurationMin(seconds = 1) @DefaultValue("7d") Duration refreshTokenExpiration
 ) {
-    public JwtProperties {
-        if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
-            throw new IllegalArgumentException("affiliate.jwt.secret (JWT_SECRET) must be at least 32 bytes long");
-        }
-        requirePositive(accessTokenExpiration, "affiliate.jwt.access-token-expiration");
-        requirePositive(refreshTokenExpiration, "affiliate.jwt.refresh-token-expiration");
-    }
-
-    private static void requirePositive(Duration duration, String name) {
-        if (duration == null || duration.isZero() || duration.isNegative()) {
-            throw new IllegalArgumentException(name + " must be a positive duration");
-        }
-    }
 }

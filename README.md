@@ -1,0 +1,48 @@
+# AffiliateLink
+
+Plateforme d'affiliation Spring Boot (annonceurs, éditeurs, campagnes, clics, postbacks, commissions).
+
+## Démarrage
+
+1. Copier `.env.example` en `.env` et renseigner les valeurs (jamais commité).
+2. Lancer l'application : `./mvnw spring-boot:run` (PostgreSQL est démarré par Docker Compose via `compose.yaml`).
+
+## Configuration `affiliate.*`
+
+Toutes les règles métier sont dans `src/main/resources/application.yaml`, sous `affiliate.*`.
+Elles sont liées à des records `@ConfigurationProperties` validés au démarrage (`@Validated`) :
+une valeur invalide empêche l'application de démarrer, avec le nom de la propriété en cause.
+Changer une valeur ne demande pas de recompiler, un redémarrage suffit.
+
+Toute propriété peut aussi être surchargée par variable d'environnement
+(ex. `affiliate.attribution.window` → `AFFILIATE_ATTRIBUTION_WINDOW=7d`).
+
+Les durées acceptent les unités `ms`, `s`, `m`, `h`, `d` (ex. `30d`, `24h`, `15m`, `60s`).
+
+| Propriété | Type | Défaut | Contrainte | Description |
+|---|---|---|---|---|
+| `affiliate.attribution.window` | Duration | `30d` | non nulle, > 0 | Un postback n'est attribué à un clic que s'il arrive dans ce délai après le clic (sinon 409). |
+| `affiliate.click.billable-interval` | Duration | `24h` | non nulle, ≥ 0 | Délai minimum entre deux clics facturables d'une même IP sur un même lien. Un clic dans ce délai est redirigé mais non facturé. `0` = tous les clics sont facturables. |
+| `affiliate.postback.rate-limit` | int | `5` | > 0 | Nombre maximum de postbacks par annonceur et par fenêtre (sinon 429). |
+| `affiliate.postback.window` | Duration | `60s` | non nulle, > 0 | Fenêtre fixe au bout de laquelle le quota de postbacks est rechargé. |
+| `affiliate.link.base-url` | String | `http://localhost:8080/r` | non vide | URL de redirection publique ; le lien d'affiliation est `<base-url>/<code>`. Variable : `AFFILIATE_LINK_BASE_URL`. |
+| `affiliate.link.code-length` | int | `12` | > 0, ≤ 32 | Longueur des codes d'affiliation générés (32 = taille de la colonne). |
+| `affiliate.jwt.secret` | String | aucun (obligatoire) | ≥ 32 caractères | Clé HMAC de signature des JWT (HS256). Variable : `JWT_SECRET`. |
+| `affiliate.jwt.access-token-expiration` | Duration | `15m` | non nulle, > 0 | Durée de vie d'un access token JWT. |
+| `affiliate.jwt.refresh-token-expiration` | Duration | `7d` | non nulle, > 0 | Durée de vie d'un refresh token. |
+| `affiliate.admin.email` | String | vide | email valide | Email du compte admin créé au démarrage s'il n'en existe aucun. Variable : `ADMIN_EMAIL`. |
+| `affiliate.admin.password` | String | vide | — | Mot de passe de cet admin (stocké haché). Vide avec l'email = pas de création. Variable : `ADMIN_PASSWORD`. |
+
+Les records correspondants :
+
+| Préfixe | Record |
+|---|---|
+| `affiliate.attribution` | `affiliate/config/AttributionProperties` |
+| `affiliate.click` | `affiliate/config/ClickProperties` |
+| `affiliate.postback` | `affiliate/ratelimit/PostbackRateLimitProperties` |
+| `affiliate.link` | `affiliate/config/AffiliateLinkProperties` |
+| `affiliate.jwt` | `security/config/JwtProperties` |
+| `affiliate.admin` | `profile/config/AdminProperties` |
+
+`spring-boot-configuration-processor` génère `META-INF/spring-configuration-metadata.json` à la compilation :
+l'IDE propose l'autocomplétion, le type, la valeur par défaut et la description de ces propriétés dans `application.yaml`.

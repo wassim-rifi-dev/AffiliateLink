@@ -8,6 +8,7 @@ import ma.youcode.affiliatelink.profile.seeder.AdminSeeder;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.boot.DefaultApplicationArguments;
+import org.springframework.boot.context.properties.bind.validation.BindValidationException;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.security.crypto.password.NoOpPasswordEncoder;
@@ -38,6 +39,14 @@ class ProfilePropertiesTest {
 
             verify(repository, never()).save(any());
         });
+    }
+
+    @Test
+    void invalidAdminEmail_failsValidation() {
+        contextRunner
+                .withPropertyValues("affiliate.admin.email=not-an-email")
+                .run(context -> assertThat(context).getFailure()
+                        .hasRootCauseInstanceOf(BindValidationException.class));
     }
 
     @Test

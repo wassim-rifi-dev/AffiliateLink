@@ -1,30 +1,30 @@
 package ma.youcode.affiliatelink.affiliate.config;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
-import org.springframework.util.StringUtils;
+import org.springframework.validation.annotation.Validated;
 
 /**
- * affiliate.link.*: how affiliate links given to publishers are built.
+ * Affiliate links given to publishers ({@code <base-url>/<code>}).
  *
- * @param baseUrl    public redirect URL, the affiliate code is appended to it ({@code <base-url>/<code>})
- * @param codeLength number of characters of a generated affiliate code (1 to 32, the column size)
+ * @param baseUrl    public redirect URL the affiliate code is appended to
+ * @param codeLength number of characters of a generated affiliate code (at most 32, the column size)
  */
+@Validated
 @ConfigurationProperties(prefix = "affiliate.link")
 public record AffiliateLinkProperties(
-        @DefaultValue("http://localhost:8080/r") String baseUrl,
-        @DefaultValue("12") int codeLength
+        @NotBlank @DefaultValue("http://localhost:8080/r") String baseUrl,
+        @Positive @Max(AffiliateLinkProperties.MAX_CODE_LENGTH) @DefaultValue("12") int codeLength
 ) {
     public static final int MAX_CODE_LENGTH = 32;
 
     public AffiliateLinkProperties {
-        if (!StringUtils.hasText(baseUrl)) {
-            throw new IllegalArgumentException("affiliate.link.base-url must not be empty");
+        // no trailing slash: links are built as <base-url>/<code> (validation runs after construction: null-safe)
+        if (baseUrl != null && baseUrl.endsWith("/")) {
+            baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
         }
-        if (codeLength < 1 || codeLength > MAX_CODE_LENGTH) {
-            throw new IllegalArgumentException("affiliate.link.code-length must be between 1 and " + MAX_CODE_LENGTH);
-        }
-        // no trailing slash: links are built as <base-url>/<code>
-        baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
     }
 }

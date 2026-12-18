@@ -1,22 +1,24 @@
 package ma.youcode.affiliatelink.affiliate.ratelimit;
 
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
+import org.springframework.validation.annotation.Validated;
 
 import java.time.Duration;
 
-/** affiliate.postback.*: each advertiser may send at most {@code rateLimit} postbacks per {@code window}. */
+/**
+ * Postback rate limiting, per advertiser.
+ *
+ * @param rateLimit maximum number of postbacks an advertiser may send per window
+ * @param window    length of the fixed window after which the quota is fully refilled
+ */
+@Validated
 @ConfigurationProperties(prefix = "affiliate.postback")
 public record PostbackRateLimitProperties(
-        @DefaultValue("5") int rateLimit,
-        @DefaultValue("60s") Duration window
+        @Positive @DefaultValue("5") int rateLimit,
+        @NotNull @DurationMin(seconds = 1) @DefaultValue("60s") Duration window
 ) {
-    public PostbackRateLimitProperties {
-        if (rateLimit <= 0) {
-            throw new IllegalArgumentException("affiliate.postback.rate-limit must be greater than 0");
-        }
-        if (window == null || window.isZero() || window.isNegative()) {
-            throw new IllegalArgumentException("affiliate.postback.window must be a positive duration");
-        }
-    }
 }

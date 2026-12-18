@@ -21,6 +21,7 @@ import ma.youcode.affiliatelink.profile.model.entity.Publisher;
 import ma.youcode.affiliatelink.profile.model.enums.ProfileStatus;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.boot.context.properties.bind.validation.BindValidationException;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -81,7 +82,7 @@ class AffiliatePropertiesTest {
     void affiliateCodeLongerThanColumnFailsAtStartup() {
         contextRunner
                 .withPropertyValues("affiliate.link.code-length=33")
-                .run(context -> assertThat(context).hasFailed());
+                .run(context -> assertThat(context).getFailure().hasRootCauseInstanceOf(BindValidationException.class));
     }
 
     @Test
@@ -104,7 +105,23 @@ class AffiliatePropertiesTest {
     void invalidAttributionWindowFailsAtStartup() {
         contextRunner
                 .withPropertyValues("affiliate.attribution.window=-1d")
-                .run(context -> assertThat(context).hasFailed());
+                .run(context -> assertThat(context).getFailure().hasRootCauseInstanceOf(BindValidationException.class));
+    }
+
+    @Test
+    void zeroPostbackRateLimitFailsValidation() {
+        contextRunner
+                .withPropertyValues("affiliate.postback.rate-limit=0")
+                .run(context -> assertThat(context).getFailure()
+                        .hasRootCauseInstanceOf(BindValidationException.class)
+                        .rootCause().hasMessageContaining("affiliate.postback.rateLimit"));
+    }
+
+    @Test
+    void negativeBillableIntervalFailsValidation() {
+        contextRunner
+                .withPropertyValues("affiliate.click.billable-interval=-1h")
+                .run(context -> assertThat(context).getFailure().hasRootCauseInstanceOf(BindValidationException.class));
     }
 
     @Test
