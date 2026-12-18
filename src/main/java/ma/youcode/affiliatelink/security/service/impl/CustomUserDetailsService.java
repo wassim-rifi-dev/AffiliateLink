@@ -19,7 +19,7 @@ public class CustomUserDetailsService  implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         Profile profile = profileApi.findProfileByEmail(username)
-                .orElseThrow(() -> new ProfileNotExistException("Profile not exist with username=" + username));
+                .orElseThrow(() -> new ProfileNotExistException("Profile not found."));
 
         return User
                 .withUsername(profile.getEmail())

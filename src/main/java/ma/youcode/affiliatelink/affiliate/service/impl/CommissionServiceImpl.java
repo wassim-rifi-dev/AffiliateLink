@@ -81,9 +81,9 @@ public class CommissionServiceImpl implements CommissionService {
         BigDecimal remaining = offerApi.releaseBudget(commission.getCampaignId(), commission.getAmount());
 
         log.info("Commission rejected: commissionId={}, campaignId={}, publisherId={}, advertiserId={}, amount={}, "
-                        + "status={}, rejectionReason={}, remainingBudget={}",
+                        + "status={}, remainingBudget={}",
                 commissionId, commission.getCampaignId(), commission.getPublisherId(), advertiser.getId(),
-                commission.getAmount(), commission.getStatus(), reason, remaining);
+                commission.getAmount(), commission.getStatus(), remaining);
 
         return commissionMapper.toResponseDTO(commission);
     }

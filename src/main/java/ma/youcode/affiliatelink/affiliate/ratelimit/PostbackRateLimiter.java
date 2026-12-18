@@ -37,9 +37,9 @@ public class PostbackRateLimiter {
             // round up: never tell the client to retry before the refill actually happens
             long retryAfter = Math.max(1, (long) Math.ceil(probe.getNanosToWaitForRefill() / (double) TimeUnit.SECONDS.toNanos(1)));
 
-            log.warn("Postback limited: reason={}, advertiser={}, limit={}, windowSeconds={}, retryAfterSeconds={}",
-                    "RATE_LIMIT_EXCEEDED", advertiserKey, properties.rateLimit(), properties.window().toSeconds(),
-                    retryAfter);
+            // advertiserKey is the login email: personal data, never logged
+            log.warn("Postback limited: reason={}, limit={}, windowSeconds={}, retryAfterSeconds={}",
+                    "RATE_LIMIT_EXCEEDED", properties.rateLimit(), properties.window().toSeconds(), retryAfter);
 
             throw new RateLimitExceededException(
                     "Too many postbacks: limit is " + properties.rateLimit() + " per "
