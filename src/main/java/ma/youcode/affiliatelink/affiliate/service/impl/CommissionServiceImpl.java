@@ -50,12 +50,15 @@ public class CommissionServiceImpl implements CommissionService {
         try {
             commission.approve();
         } catch (InvalidStatusTransitionException exception) {
-            log.warn("Commission approval refused: commissionId={}, status={}", commissionId, commission.getStatus());
+            log.warn("Commission validation refused: reason={}, commissionId={}, status={}",
+                    "INVALID_STATUS_TRANSITION", commissionId, commission.getStatus());
             throw exception;
         }
 
-        log.info("Commission approved: commissionId={}, campaignId={}, publisherId={}, amount={}",
-                commissionId, commission.getCampaignId(), commission.getPublisherId(), commission.getAmount());
+        log.info("Commission validated: commissionId={}, campaignId={}, publisherId={}, advertiserId={}, amount={}, "
+                        + "status={}",
+                commissionId, commission.getCampaignId(), commission.getPublisherId(), advertiser.getId(),
+                commission.getAmount(), commission.getStatus());
 
         return commissionMapper.toResponseDTO(commission);
     }
@@ -69,15 +72,18 @@ public class CommissionServiceImpl implements CommissionService {
         try {
             commission.reject(reason);
         } catch (InvalidStatusTransitionException exception) {
-            log.warn("Commission rejection refused: commissionId={}, status={}", commissionId, commission.getStatus());
+            log.warn("Commission rejection refused: reason={}, commissionId={}, status={}",
+                    "INVALID_STATUS_TRANSITION", commissionId, commission.getStatus());
             throw exception;
         }
 
         // REFUSEE gives the reserved amount back to the campaign budget (same lock as the reservation)
         BigDecimal remaining = offerApi.releaseBudget(commission.getCampaignId(), commission.getAmount());
 
-        log.info("Commission rejected: commissionId={}, campaignId={}, amount={}, remainingBudget={}",
-                commissionId, commission.getCampaignId(), commission.getAmount(), remaining);
+        log.info("Commission rejected: commissionId={}, campaignId={}, publisherId={}, advertiserId={}, amount={}, "
+                        + "status={}, rejectionReason={}, remainingBudget={}",
+                commissionId, commission.getCampaignId(), commission.getPublisherId(), advertiser.getId(),
+                commission.getAmount(), commission.getStatus(), reason, remaining);
 
         return commissionMapper.toResponseDTO(commission);
     }
@@ -129,8 +135,8 @@ public class CommissionServiceImpl implements CommissionService {
                 .orElseThrow(() -> new CommissionNotFoundException("Commission not found with id: " + commissionId));
 
         if (!commission.getAdvertiserId().equals(advertiser.getId())) {
-            log.warn("Commission decision refused: not the campaign owner, commissionId={}, advertiserId={}",
-                    commissionId, advertiser.getId());
+            log.warn("Commission decision refused: reason={}, commissionId={}, advertiserId={}",
+                    "NOT_THE_CAMPAIGN_OWNER", commissionId, advertiser.getId());
             throw new AccessDeniedException("This commission does not belong to one of your campaigns");
         }
 

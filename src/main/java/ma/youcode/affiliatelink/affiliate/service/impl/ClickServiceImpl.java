@@ -55,15 +55,21 @@ public class ClickServiceImpl implements ClickService {
     public String registerClick(String affiliateCode, HttpServletRequest request) {
 
         Participation participation = participationRepository.findByAffiliateCode(affiliateCode)
-                .orElseThrow(() -> new AffiliateLinkNotFoundException("Affiliate link not found"));
+                .orElseThrow(() -> {
+                    log.warn("Click rejected: reason={}, affiliateCode={}", "UNKNOWN_AFFILIATE_LINK", affiliateCode);
+                    return new AffiliateLinkNotFoundException("Affiliate link not found");
+                });
 
         if (participation.getStatus() != ParticipationStatus.ACTIVE) {
-            log.warn("Click rejected: participation not active, participationId={}, status={}", participation.getId(), participation.getStatus());
+            log.warn("Click rejected: reason={}, participationId={}, campaignId={}, participationStatus={}",
+                    "PARTICIPATION_NOT_ACTIVE", participation.getId(), participation.getCampaignId(),
+                    participation.getStatus());
             throw new BusinessRuleException("This affiliate link is no longer active");
         }
 
         if (!offerApi.isActiveCampaign(participation.getCampaignId())) {
-            log.warn("Click rejected: campaign not active, participationId={}, campaignId={}", participation.getId(), participation.getCampaignId());
+            log.warn("Click rejected: reason={}, participationId={}, campaignId={}",
+                    "CAMPAIGN_NOT_ACTIVE", participation.getId(), participation.getCampaignId());
             throw new BusinessRuleException("The campaign of this affiliate link is no longer active");
         }
 
@@ -85,6 +91,8 @@ public class ClickServiceImpl implements ClickService {
             if (remainingBudget.isEmpty()) {
                 // what is left cannot pay one more click: the visitor is still redirected, the click is not paid
                 billable = false;
+                log.warn("CPC click not paid: reason={}, participationId={}, campaignId={}, cpc={}",
+                        "BUDGET_TOO_LOW", participation.getId(), campaign.id(), campaign.payoutValue());
                 budgetExhaustionPublisher.publish(campaign.id(), "remaining budget lower than CPC");
             }
         }
@@ -105,15 +113,19 @@ public class ClickServiceImpl implements ClickService {
                     .amount(campaign.payoutValue())
                     .build());
 
-            log.info("CPC commission recorded: commissionId={}, clickId={}, campaignId={}, amount={}, remainingBudget={}",
-                    commission.getId(), click.getClickId(), campaign.id(), campaign.payoutValue(), remainingBudget.get());
+            log.info("Commission created: commissionId={}, source={}, clickId={}, campaignId={}, publisherId={}, "
+                            + "amount={}, status={}, remainingBudget={}",
+                    commission.getId(), "CLICK", click.getClickId(), campaign.id(), participation.getPublisherId(),
+                    campaign.payoutValue(), commission.getStatus(), remainingBudget.get());
 
             // budget reached 0: BudgetEpuise -> offer pauses the campaign -> participations suspended
             budgetExhaustionPublisher.publishIfExhausted(campaign.id(), remainingBudget.get());
         }
 
-        log.info("Click recorded: clickId={}, participationId={}, campaignId={}, billable={}",
-                click.getClickId(), participation.getId(), participation.getCampaignId(), billable);
+        log.info("Click recorded: clickId={}, participationId={}, campaignId={}, publisherId={}, payoutModel={}, "
+                        + "billable={}",
+                click.getClickId(), participation.getId(), participation.getCampaignId(),
+                participation.getPublisherId(), campaign.payoutModel(), billable);
 
         return UriComponentsBuilder.fromUriString(landingUrl)
                 .queryParam("click_id", click.getClickId())
