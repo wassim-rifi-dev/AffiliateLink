@@ -8,13 +8,15 @@ import ma.youcode.affiliatelink.profile.model.enums.Role;
 import ma.youcode.affiliatelink.security.dto.RotatedRefreshToken;
 import ma.youcode.affiliatelink.security.entity.RefreshToken;
 import ma.youcode.affiliatelink.security.repository.RefreshTokenRepository;
+import ma.youcode.affiliatelink.security.config.JwtProperties;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -31,8 +33,13 @@ class RefreshTokenServiceImplTest {
     @Mock
     private RefreshTokenRepository refreshTokenRepository;
 
-    @InjectMocks
     private RefreshTokenServiceImpl refreshTokenService;
+
+    @BeforeEach
+    void setUp() {
+        refreshTokenService = new RefreshTokenServiceImpl(refreshTokenRepository, new JwtProperties(
+                "test-secret-test-secret-test-secret-123", Duration.ofMinutes(15), Duration.ofDays(7)));
+    }
 
     private Profile profile() {
         return profile(ProfileStatus.ACTIVE);

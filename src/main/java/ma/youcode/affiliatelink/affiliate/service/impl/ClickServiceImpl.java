@@ -3,6 +3,7 @@ package ma.youcode.affiliatelink.affiliate.service.impl;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import ma.youcode.affiliatelink.affiliate.config.ClickProperties;
 import ma.youcode.affiliatelink.affiliate.model.entity.Click;
 import ma.youcode.affiliatelink.affiliate.model.entity.Commission;
 import ma.youcode.affiliatelink.affiliate.repository.CommissionRepository;
@@ -47,6 +48,8 @@ public class ClickServiceImpl implements ClickService {
 
     private final BudgetExhaustionPublisher budgetExhaustionPublisher;
 
+    private final ClickProperties clickProperties;
+
     @Transactional
     @Override
     public String registerClick(String affiliateCode, HttpServletRequest request) {
@@ -70,7 +73,7 @@ public class ClickServiceImpl implements ClickService {
         String ipHash = hashIp(request.getRemoteAddr());
 
         boolean billable = !clickRepository.existsByParticipationIdAndIpHashAndClickedAtAfter(
-                participation.getId(), ipHash, LocalDateTime.now().minusHours(24));
+                participation.getId(), ipHash, LocalDateTime.now().minus(clickProperties.billableInterval()));
 
         // CPC: every billable click is paid, charged to the budget under the campaign row lock
         CampaignInfo campaign = offerApi.findCampaign(participation.getCampaignId())

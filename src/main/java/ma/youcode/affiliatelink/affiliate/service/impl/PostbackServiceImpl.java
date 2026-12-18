@@ -3,6 +3,7 @@ package ma.youcode.affiliatelink.affiliate.service.impl;
 import ma.youcode.affiliatelink.affiliate.service.BudgetExhaustionPublisher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import ma.youcode.affiliatelink.affiliate.config.AttributionProperties;
 import ma.youcode.affiliatelink.affiliate.dto.request.PostbackRequestDTO;
 import ma.youcode.affiliatelink.affiliate.dto.response.PostbackResult;
 import ma.youcode.affiliatelink.affiliate.mapper.ConversionMapper;
@@ -33,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -40,9 +42,6 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class PostbackServiceImpl implements PostbackService {
-
-    /** A conversion is only attributed if it happens within this many days after the click. */
-    static final int ATTRIBUTION_WINDOW_DAYS = 30;
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
@@ -61,6 +60,9 @@ public class PostbackServiceImpl implements PostbackService {
     private final OfferApi offerApi;
 
     private final BudgetExhaustionPublisher budgetExhaustionPublisher;
+
+    /** A conversion is only attributed if it happens within affiliate.attribution.window after the click. */
+    private final AttributionProperties attributionProperties;
 
     @Transactional
     @Override
@@ -95,13 +97,14 @@ public class PostbackServiceImpl implements PostbackService {
             return new PostbackResult(conversionMapper.toResponseDTO(existing.get(), existingCommission), false);
         }
 
-        // Attribution window of 30 days (409)
+        // Attribution window, affiliate.attribution.window (409)
+        Duration attributionWindow = attributionProperties.window();
         LocalDateTime now = LocalDateTime.now();
-        if (click.getClickedAt().plusDays(ATTRIBUTION_WINDOW_DAYS).isBefore(now)) {
+        if (click.getClickedAt().plus(attributionWindow).isBefore(now)) {
             log.warn("Postback rejected: attribution window expired, clickId={}, clickedAt={}",
                     dto.clickId(), click.getClickedAt());
             throw new BusinessRuleException(
-                    "The conversion happened more than " + ATTRIBUTION_WINDOW_DAYS + " days after the click");
+                    "The conversion happened more than " + describe(attributionWindow) + " after the click");
         }
 
         // The conversion must match the campaign payout model (409)
@@ -139,6 +142,20 @@ public class PostbackServiceImpl implements PostbackService {
                 commissionAmount, remainingBudget);
 
         return new PostbackResult(conversionMapper.toResponseDTO(conversion, commission), true);
+    }
+
+    /** "30 days", "12 hours", "45 minutes"... for error messages. */
+    private static String describe(Duration duration) {
+        if (duration.toSeconds() % 86400 == 0 && duration.toDays() > 0) {
+            return duration.toDays() + " days";
+        }
+        if (duration.toSeconds() % 3600 == 0 && duration.toHours() > 0) {
+            return duration.toHours() + " hours";
+        }
+        if (duration.toSeconds() % 60 == 0 && duration.toMinutes() > 0) {
+            return duration.toMinutes() + " minutes";
+        }
+        return duration.toSeconds() + " seconds";
     }
 
     private Profile currentAdvertiser() {

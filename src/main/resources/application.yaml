@@ -24,21 +24,31 @@ spring:
     baseline-on-migrate: true
     baseline-version: 1
 
-jwt:
-  secret: ${JWT_SECRET}
-  expiration: 900000
-
+# Business settings, bound to @ConfigurationProperties records (durations: 30d, 24h, 15m, 60s...)
 affiliate:
+  jwt:
+    # HMAC key, at least 32 bytes (JwtProperties)
+    secret: ${JWT_SECRET}
+    access-token-expiration: 15m
+    refresh-token-expiration: 7d
+  admin:
+    # admin account created at startup when none exists; empty = no seeding (AdminProperties)
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
   link:
+    # affiliate link given to publishers = <base-url>/<code> (AffiliateLinkProperties)
     base-url: ${AFFILIATE_LINK_BASE_URL:http://localhost:8080/r}
+    code-length: 12
+  attribution:
+    # a postback is only attributed if it arrives within `window` after the click (AttributionProperties)
+    window: 30d
+  click:
+    # two clicks from the same IP on the same link within this delay: only the first one is billable (ClickProperties)
+    billable-interval: 24h
   postback:
-    # each advertiser may send at most `rate-limit` postbacks per `window`
+    # each advertiser may send at most `rate-limit` postbacks per `window` (PostbackRateLimitProperties)
     rate-limit: 5
     window: 60s
-
-admin:
-  email: ${ADMIN_EMAIL:}
-  password: ${ADMIN_PASSWORD:}
 
 logging:
   file:

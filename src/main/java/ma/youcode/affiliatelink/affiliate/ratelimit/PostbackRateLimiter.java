@@ -6,7 +6,6 @@ import io.github.bucket4j.ConsumptionProbe;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import ma.youcode.affiliatelink.common.exception.RateLimitExceededException;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -22,7 +21,6 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-@EnableConfigurationProperties(PostbackRateLimitProperties.class)
 public class PostbackRateLimiter {
 
     private final PostbackRateLimitProperties properties;
