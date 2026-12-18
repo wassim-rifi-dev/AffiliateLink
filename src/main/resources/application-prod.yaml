@@ -1,0 +1,30 @@
+# Profile "prod": deployed environment (SPRING_PROFILES_ACTIVE=prod).
+# Every environment-specific value comes from an environment variable, with no local default.
+spring:
+  # the database is provided by the platform, never by Docker Compose
+  docker:
+    compose:
+      enabled: false
+
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+
+  jpa:
+    # Hibernate never changes the schema in production: it only checks that the entities match it
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+
+affiliate:
+  link:
+    base-url: ${AFFILIATE_LINK_BASE_URL}
+
+# JSON logs (Elastic Common Schema), one object per line, ready for a log collector
+logging:
+  structured:
+    format:
+      console: ecs
+      file: ecs
+  level:
+    ma.youcode.affiliatelink: INFO

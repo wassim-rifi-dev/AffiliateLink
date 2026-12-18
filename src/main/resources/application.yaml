@@ -1,23 +1,18 @@
+# Common settings, shared by every profile.
+# Environment-specific settings live in application-dev.yaml / application-prod.yaml,
+# selected with SPRING_PROFILES_ACTIVE=dev|prod (dev when nothing is set).
 spring:
   application:
     name: affiliatelink
 
+  profiles:
+    default: dev
+
   config:
     import: optional:file:.env[.properties]
 
-  docker:
-    compose:
-      skip:
-        in-tests: false
-
   datasource:
-    url: jdbc:postgresql://localhost:5432/affiliatelink_db
-    username: affiliate
     password: ${DB_PASSWORD}
-
-  jpa:
-    hibernate:
-      ddl-auto: update
 
   flyway:
     # schema is created by Hibernate; Flyway only applies targeted fixes (V2+) on an existing database
@@ -36,8 +31,7 @@ affiliate:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
   link:
-    # affiliate link given to publishers = <base-url>/<code> (AffiliateLinkProperties)
-    base-url: ${AFFILIATE_LINK_BASE_URL:http://localhost:8080/r}
+    # affiliate link given to publishers = <base-url>/<code> (AffiliateLinkProperties); base-url is set per profile
     code-length: 12
   attribution:
     # a postback is only attributed if it arrives within `window` after the click (AttributionProperties)
@@ -55,5 +49,4 @@ logging:
     name: logs/affiliatelink.log
   level:
     root: INFO
-    ma.youcode.affiliatelink: DEBUG
     org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver: ERROR

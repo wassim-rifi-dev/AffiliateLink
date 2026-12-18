@@ -5,7 +5,44 @@ Plateforme d'affiliation Spring Boot (annonceurs, éditeurs, campagnes, clics, p
 ## Démarrage
 
 1. Copier `.env.example` en `.env` et renseigner les valeurs (jamais commité).
-2. Lancer l'application : `./mvnw spring-boot:run` (PostgreSQL est démarré par Docker Compose via `compose.yaml`).
+2. Lancer l'application : `./mvnw spring-boot:run` (PostgreSQL est démarré par Docker Compose via `compose.dev.yaml`).
+
+## Profils `dev` / `prod`
+
+| Fichier | Contenu |
+|---|---|
+| `application.yaml` | Valeurs communes à tous les environnements (nom, Flyway, règles métier `affiliate.*`, fichier de log). |
+| `application-dev.yaml` | Base PostgreSQL locale (Docker Compose), `ddl-auto=update`, `show-sql=true`, logs texte en DEBUG. |
+| `application-prod.yaml` | Base fournie par variables d'environnement, Docker Compose désactivé, `ddl-auto=validate`, `show-sql=false`, logs JSON (format ECS) en INFO. |
+
+Le profil se choisit avec la variable d'environnement `SPRING_PROFILES_ACTIVE` (à définir dans le shell ou sur la plateforme, pas dans `.env`) :
+
+```bash
+./mvnw spring-boot:run                                   # dev (profil par défaut)
+SPRING_PROFILES_ACTIVE=prod java -jar target/affiliatelink-0.0.1-SNAPSHOT.jar
+```
+
+En `prod`, ces variables sont obligatoires en plus de `DB_PASSWORD` et `JWT_SECRET` :
+`DB_URL`, `DB_USERNAME`, `AFFILIATE_LINK_BASE_URL`.
+
+Avec `ddl-auto=validate`, Hibernate ne modifie jamais le schéma en production : il vérifie seulement que les entités
+correspondent aux tables, et l'application refuse de démarrer sinon. Le schéma de production doit donc déjà exister.
+
+## Docker Compose par profil
+
+| Fichier | Profil | Contenu |
+|---|---|---|
+| `compose.dev.yaml` | `dev` | PostgreSQL seul (port `5432`). Démarré/arrêté automatiquement par Spring Boot (`spring.docker.compose.file`), l'application tourne sur la machine. |
+| `compose.prod.yaml` | `prod` | Application construite depuis le `Dockerfile` (port `8080`, `SPRING_PROFILES_ACTIVE=prod`) + PostgreSQL non exposé, projet séparé `affiliatelink-prod`. |
+
+```bash
+docker compose -f compose.dev.yaml up -d             # base de dev seule (sinon lancée par spring-boot:run)
+docker compose -f compose.prod.yaml up -d --build    # application + base en mode prod
+```
+
+Les deux lisent `.env` (`DB_PASSWORD`, `JWT_SECRET`, `ADMIN_*`) ; `compose.prod.yaml` exige aussi `AFFILIATE_LINK_BASE_URL`.
+Sur une base prod vide, le schéma n'existe pas encore et `ddl-auto=validate` refuse de démarrer :
+lancer une première fois avec `DB_DDL_AUTO=update docker compose -f compose.prod.yaml up -d --build`, puis sans.
 
 ## Configuration `affiliate.*`
 
@@ -25,7 +62,7 @@ Les durées acceptent les unités `ms`, `s`, `m`, `h`, `d` (ex. `30d`, `24h`, `1
 | `affiliate.click.billable-interval` | Duration | `24h` | non nulle, ≥ 0 | Délai minimum entre deux clics facturables d'une même IP sur un même lien. Un clic dans ce délai est redirigé mais non facturé. `0` = tous les clics sont facturables. |
 | `affiliate.postback.rate-limit` | int | `5` | > 0 | Nombre maximum de postbacks par annonceur et par fenêtre (sinon 429). |
 | `affiliate.postback.window` | Duration | `60s` | non nulle, > 0 | Fenêtre fixe au bout de laquelle le quota de postbacks est rechargé. |
-| `affiliate.link.base-url` | String | `http://localhost:8080/r` | non vide | URL de redirection publique ; le lien d'affiliation est `<base-url>/<code>`. Variable : `AFFILIATE_LINK_BASE_URL`. |
+| `affiliate.link.base-url` | String | dev : `http://localhost:8080/r` ; prod : obligatoire | non vide | URL de redirection publique ; le lien d’affiliation est `<base-url>/<code>`. Variable : `AFFILIATE_LINK_BASE_URL`. |
 | `affiliate.link.code-length` | int | `12` | > 0, ≤ 32 | Longueur des codes d'affiliation générés (32 = taille de la colonne). |
 | `affiliate.jwt.secret` | String | aucun (obligatoire) | ≥ 32 caractères | Clé HMAC de signature des JWT (HS256). Variable : `JWT_SECRET`. |
 | `affiliate.jwt.access-token-expiration` | Duration | `15m` | non nulle, > 0 | Durée de vie d'un access token JWT. |

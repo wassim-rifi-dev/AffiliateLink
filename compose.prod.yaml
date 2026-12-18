@@ -1,0 +1,49 @@
+# Profile "prod": the application (built from the Dockerfile) and its PostgreSQL database, both in containers.
+# Usage: docker compose -f compose.prod.yaml up -d --build
+# Values come from .env (DB_PASSWORD, JWT_SECRET, AFFILIATE_LINK_BASE_URL, ADMIN_EMAIL, ADMIN_PASSWORD).
+# Distinct project name: its containers and volume never mix with the dev ones.
+name: affiliatelink-prod
+
+services:
+  app:
+    build: .
+    image: 'affiliatelink:latest'
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://postgres:5432/affiliatelink_db
+      DB_USERNAME: affiliate
+      DB_PASSWORD: ${DB_PASSWORD:? Set DB_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:? Set JWT_SECRET in .env}
+      AFFILIATE_LINK_BASE_URL: ${AFFILIATE_LINK_BASE_URL:? Set AFFILIATE_LINK_BASE_URL in .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # prod validates the schema; on an empty database, start once with DB_DDL_AUTO=update to create it
+      SPRING_JPA_HIBERNATE_DDL_AUTO: ${DB_DDL_AUTO:-validate}
+    ports:
+      - '8080:8080'
+    volumes:
+      - app_logs:/app/logs
+
+  postgres:
+    image: 'postgres:18'
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: affiliatelink_db
+      POSTGRES_USER: affiliate
+      POSTGRES_PASSWORD: ${DB_PASSWORD:? Set DB_PASSWORD in .env}
+    # not published on the host: only the app reaches it, through the compose network
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U affiliate -d affiliatelink_db']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql
+
+volumes:
+  postgres_data:
+  app_logs:
