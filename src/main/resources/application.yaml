@@ -50,3 +50,9 @@ logging:
   level:
     root: INFO
     org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver: ERROR
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
