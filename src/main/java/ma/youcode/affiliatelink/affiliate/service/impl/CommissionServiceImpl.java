@@ -1,5 +1,6 @@
 package ma.youcode.affiliatelink.affiliate.service.impl;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import ma.youcode.affiliatelink.affiliate.dto.response.CommissionResponseDTO;
@@ -41,6 +42,8 @@ public class CommissionServiceImpl implements CommissionService {
 
     private final OfferApi offerApi;
 
+    private final MeterRegistry meterRegistry;
+
     @Transactional
     @Override
     public CommissionResponseDTO approve(Long commissionId) {
@@ -54,6 +57,8 @@ public class CommissionServiceImpl implements CommissionService {
                     "INVALID_STATUS_TRANSITION", commissionId, commission.getStatus());
             throw exception;
         }
+
+        meterRegistry.counter("affiliate.commissions.decisions", "decision", "validee").increment();
 
         log.info("Commission validated: commissionId={}, campaignId={}, publisherId={}, advertiserId={}, amount={}, "
                         + "status={}",
@@ -79,6 +84,8 @@ public class CommissionServiceImpl implements CommissionService {
 
         // REFUSEE gives the reserved amount back to the campaign budget (same lock as the reservation)
         BigDecimal remaining = offerApi.releaseBudget(commission.getCampaignId(), commission.getAmount());
+
+        meterRegistry.counter("affiliate.commissions.decisions", "decision", "refusee").increment();
 
         log.info("Commission rejected: commissionId={}, campaignId={}, publisherId={}, advertiserId={}, amount={}, "
                         + "status={}, remainingBudget={}",

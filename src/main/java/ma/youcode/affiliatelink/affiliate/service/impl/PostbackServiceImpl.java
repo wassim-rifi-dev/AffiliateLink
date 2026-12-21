@@ -175,6 +175,9 @@ public class PostbackServiceImpl implements PostbackService {
                 .amount(commissionAmount)
                 .build());
 
+        meterRegistry.counter("affiliate.commissions", "modele",
+                campaign.payoutModel() == ma.youcode.affiliatelink.offer.model.enums.PayoutModel.CPL ? "CPL" : "CPA").increment();
+
         log.info("Postback accepted: conversionId={}, clickId={}, orderId={}, campaignId={}, publisherId={}, type={}, "
                         + "saleAmount={}",
                 conversion.getId(), dto.clickId(), dto.orderId(), campaign.id(), participation.getPublisherId(),

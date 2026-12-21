@@ -3,6 +3,7 @@ package ma.youcode.affiliatelink.affiliate.ratelimit;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.ConsumptionProbe;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import ma.youcode.affiliatelink.common.exception.RateLimitExceededException;
@@ -25,6 +26,8 @@ public class PostbackRateLimiter {
 
     private final PostbackRateLimitProperties properties;
 
+    private final MeterRegistry meterRegistry;
+
     private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
 
     /** Consumes one token for this advertiser, or throws {@link RateLimitExceededException} (429). */
@@ -34,6 +37,7 @@ public class PostbackRateLimiter {
                 .tryConsumeAndReturnRemaining(1);
 
         if (!probe.isConsumed()) {
+            meterRegistry.counter("affiliate.postbacks.limites").increment();
             // round up: never tell the client to retry before the refill actually happens
             long retryAfter = Math.max(1, (long) Math.ceil(probe.getNanosToWaitForRefill() / (double) TimeUnit.SECONDS.toNanos(1)));
 

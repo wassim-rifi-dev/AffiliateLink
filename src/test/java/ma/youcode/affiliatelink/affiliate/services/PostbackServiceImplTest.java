@@ -135,6 +135,22 @@ class PostbackServiceImplTest {
     }
 
     @Test
+    void commissionCounter_increasesForCplAndCpa() {
+        loggedInAsSalma();
+        newConversionAccepted();
+        when(conversionMapper.toResponseDTO(any(Conversion.class), any(Commission.class)))
+                .thenReturn(ConversionResponseDTO.builder().build());
+
+        clickExists(LocalDateTime.now().minusDays(2), SALMA_ID, PayoutModel.CPL, "5");
+        postbackService.declareConversion(new PostbackRequestDTO(CLICK_ID, "ORDER-42", ConversionType.LEAD, null));
+        assertEquals(1.0, meterRegistry.get("affiliate.commissions").tag("modele", "CPL").counter().count());
+
+        clickExists(LocalDateTime.now().minusDays(2), SALMA_ID, PayoutModel.CPA_FIXED, "5");
+        postbackService.declareConversion(sale("100"));
+        assertEquals(1.0, meterRegistry.get("affiliate.commissions").tag("modele", "CPA").counter().count());
+    }
+
+    @Test
     void postbackTimer_isTaggedByResultAndReason() {
         loggedInAsSalma();
         clickExists(LocalDateTime.now().minusDays(2), SALMA_ID, PayoutModel.CPA_PERCENT, "10");

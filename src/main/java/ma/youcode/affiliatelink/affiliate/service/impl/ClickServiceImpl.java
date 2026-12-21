@@ -118,6 +118,8 @@ public class ClickServiceImpl implements ClickService {
                     .amount(campaign.payoutValue())
                     .build());
 
+            meterRegistry.counter("affiliate.commissions", "modele", "CPC").increment();
+
             log.info("Commission created: commissionId={}, source={}, clickId={}, campaignId={}, publisherId={}, "
                             + "amount={}, status={}, remainingBudget={}",
                     commission.getId(), "CLICK", click.getClickId(), campaign.id(), participation.getPublisherId(),

@@ -39,6 +39,7 @@ public class CampaignServiceImpl implements CampaignService {
     private final CampaignMapper campaignMapper;
     private final ProfileApi profileApi;
     private final ApplicationEventPublisher eventPublisher;
+    private final io.micrometer.core.instrument.MeterRegistry meterRegistry;
 
     @Transactional
     @Override
@@ -175,6 +176,12 @@ public class CampaignServiceImpl implements CampaignService {
     /** Published inside the current transaction: delivered to listeners only once it commits. */
     private void publishPaused(Long campaignId, CampagneMiseEnPause.Reason reason) {
         eventPublisher.publishEvent(new CampagneMiseEnPause(campaignId, reason));
+
+        switch (reason) {
+            case BUDGET_EPUISE -> meterRegistry.counter("affiliate.campagnes.pauses", "cause", "budget_epuise").increment();
+            case ADVERTISER_SUSPENDED -> meterRegistry.counter("affiliate.campagnes.pauses", "cause", "advertiser_suspendu").increment();
+            default -> { }
+        }
 
         log.info("Campaign paused: campaignId={}, reason={}", campaignId, reason);
     }

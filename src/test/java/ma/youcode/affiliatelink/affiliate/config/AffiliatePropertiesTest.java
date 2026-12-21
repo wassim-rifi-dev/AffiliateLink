@@ -53,6 +53,8 @@ class AffiliatePropertiesTest {
 
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
             .withInitializer(new ConfigDataApplicationContextInitializer()) // loads src/main/resources/application.yaml
+            .withBean(io.micrometer.core.instrument.MeterRegistry.class,
+                    io.micrometer.core.instrument.simple.SimpleMeterRegistry::new)
             .withUserConfiguration(AffiliatePropertiesConfig.class, PostbackRateLimiter.class);
 
     @Test
@@ -152,6 +154,32 @@ class AffiliatePropertiesTest {
      * Registers a click with the given config and returns the date before which a previous click from the
      * same IP no longer prevents the new one from being billable.
      */
+    @Test
+    void cpcBillableClick_increasesCommissionCounter() {
+        var registry = new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
+        ParticipationRepository participations = mock(ParticipationRepository.class);
+        ClickRepository clicks = mock(ClickRepository.class);
+        OfferApi offerApi = mock(OfferApi.class);
+        CommissionRepository commissions = mock(CommissionRepository.class);
+        ClickServiceImpl clickService = new ClickServiceImpl(participations, clicks, offerApi, commissions,
+                mock(BudgetExhaustionPublisher.class), new ClickProperties(Duration.ofHours(24)), registry);
+        when(participations.findByAffiliateCode("code")).thenReturn(Optional.of(
+                Participation.builder().id(10L).publisherId(7L).campaignId(3L).affiliateCode("code").build()));
+        when(offerApi.isActiveCampaign(3L)).thenReturn(true);
+        when(offerApi.findLandingUrl(3L)).thenReturn(Optional.of("https://shop.ma/product"));
+        when(offerApi.findCampaign(3L)).thenReturn(Optional.of(new CampaignInfo(
+                3L, 1L, CampaignStatus.ACTIVE, PayoutModel.CPC, new BigDecimal("0.50"))));
+        when(offerApi.tryReserveBudget(3L, new BigDecimal("0.50"))).thenReturn(Optional.of(new BigDecimal("99")));
+        when(clicks.save(any(Click.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(commissions.save(any(ma.youcode.affiliatelink.affiliate.model.entity.Commission.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        clickService.registerClick("code", new MockHttpServletRequest());
+
+        org.junit.jupiter.api.Assertions.assertEquals(1.0,
+                registry.get("affiliate.commissions").tag("modele", "CPC").counter().count());
+    }
+
     private LocalDateTime billabilityCutoffWith(String property) {
         ArgumentCaptor<LocalDateTime> cutoff = ArgumentCaptor.forClass(LocalDateTime.class);
         contextRunner.withPropertyValues(property).run(context -> {
