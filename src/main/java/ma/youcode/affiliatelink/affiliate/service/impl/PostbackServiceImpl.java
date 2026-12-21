@@ -31,7 +31,8 @@ import ma.youcode.affiliatelink.profile.ProfileApi;
 import ma.youcode.affiliatelink.profile.model.entity.Advertiser;
 import ma.youcode.affiliatelink.profile.model.entity.Profile;
 import io.micrometer.core.instrument.MeterRegistry;
-import io.micrometer.core.instrument.Timer;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 import ma.youcode.affiliatelink.common.exception.PostbackRefusal;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -72,27 +73,30 @@ public class PostbackServiceImpl implements PostbackService {
 
     private final MeterRegistry meterRegistry;
 
+    private final ObservationRegistry observationRegistry;
+
     @Transactional
     @Override
     public PostbackResult declareConversion(PostbackRequestDTO dto) {
-        Timer.Sample sample = Timer.start(meterRegistry);
-        String resultat = "refuse";
-        RaisonRefus raison = RaisonRefus.AUCUNE;
-        try {
+        // One observation = one span (HTTP request > postback > SQL queries) + one timer "affiliate.postbacks",
+        // both tagged with resultat (accepte, doublon, refuse) and raison (AUCUNE unless refused).
+        Observation observation = Observation.createNotStarted("affiliate.postbacks", observationRegistry)
+                .contextualName("postback")
+                .lowCardinalityKeyValue("resultat", "refuse")
+                .lowCardinalityKeyValue("raison", RaisonRefus.AUCUNE.name())
+                .start();
+        try (Observation.Scope ignored = observation.openScope()) {
             PostbackResult result = process(dto);
-            resultat = result.created() ? "accepte" : "doublon";
+            observation.lowCardinalityKeyValue("resultat", result.created() ? "accepte" : "doublon");
             return result;
         } catch (RuntimeException exception) {
             if (exception instanceof PostbackRefusal refusal && refusal.getRaison() != null) {
-                raison = refusal.getRaison();
+                observation.lowCardinalityKeyValue("raison", refusal.getRaison().name());
             }
+            observation.error(exception);
             throw exception;
         } finally {
-            sample.stop(Timer.builder("affiliate.postbacks")
-                    .description("Postbacks received, by result and refusal reason")
-                    .tag("resultat", resultat)
-                    .tag("raison", raison.name())
-                    .register(meterRegistry));
+            observation.stop();
         }
     }
 

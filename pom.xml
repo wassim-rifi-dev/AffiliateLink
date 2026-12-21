@@ -14,6 +14,7 @@
 
 	<properties>
 		<java.version>17</java.version>
+		<datasource-micrometer.version>2.3.1</datasource-micrometer.version>
 		<otel-logback-appender.version>2.34.0-alpha</otel-logback-appender.version>
 		<spring-modulith.version>2.1.1</spring-modulith.version>
 		<mapstruct.version>1.6.3</mapstruct.version>
@@ -129,6 +130,12 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-opentelemetry</artifactId>
+		</dependency>
+		<!-- JDBC spans (one per SQL query, child of the service span) through the Micrometer Observation API -->
+		<dependency>
+			<groupId>net.ttddyy.observation</groupId>
+			<artifactId>datasource-micrometer-spring-boot</artifactId>
+			<version>${datasource-micrometer.version}</version>
 		</dependency>
 		<!-- Logback appender sending the logs to OpenTelemetry, with their traceId / spanId (see logback-spring.xml) -->
 		<!-- required at runtime by the OpenTelemetry SDK log record processor (ExtendedAttributes) -->

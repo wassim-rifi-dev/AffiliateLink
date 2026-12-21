@@ -88,11 +88,20 @@ class PostbackServiceImplTest {
     private final io.micrometer.core.instrument.simple.SimpleMeterRegistry meterRegistry =
             new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
 
+    private final io.micrometer.observation.ObservationRegistry observationRegistry = observationRegistry();
+
+    private io.micrometer.observation.ObservationRegistry observationRegistry() {
+        io.micrometer.observation.ObservationRegistry registry = io.micrometer.observation.ObservationRegistry.create();
+        registry.observationConfig().observationHandler(
+                new io.micrometer.core.instrument.observation.DefaultMeterObservationHandler(meterRegistry));
+        return registry;
+    }
+
     /** Builds the service with the given affiliate.attribution.window. */
     private PostbackServiceImpl serviceWithAttributionWindow(Duration window) {
         return new PostbackServiceImpl(clickRepository, participationRepository, conversionRepository,
                 commissionRepository, conversionMapper, profileApi, offerApi, budgetExhaustionPublisher,
-                new AttributionProperties(window), meterRegistry);
+                new AttributionProperties(window), meterRegistry, observationRegistry);
     }
 
     @BeforeEach
