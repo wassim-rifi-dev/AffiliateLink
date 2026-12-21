@@ -14,6 +14,7 @@
 
 	<properties>
 		<java.version>17</java.version>
+		<otel-logback-appender.version>2.34.0-alpha</otel-logback-appender.version>
 		<spring-modulith.version>2.1.1</spring-modulith.version>
 		<mapstruct.version>1.6.3</mapstruct.version>
 		<lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
@@ -122,6 +123,24 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+
+		<!-- OTLP export: traces (Micrometer Tracing bridge), metrics (Micrometer OTLP registry), logs (OpenTelemetry SDK) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-opentelemetry</artifactId>
+		</dependency>
+		<!-- Logback appender sending the logs to OpenTelemetry, with their traceId / spanId (see logback-spring.xml) -->
+		<!-- required at runtime by the OpenTelemetry SDK log record processor (ExtendedAttributes) -->
+		<dependency>
+			<groupId>io.opentelemetry</groupId>
+			<artifactId>opentelemetry-api-incubator</artifactId>
+			<version>${opentelemetry.version}-alpha</version>
+		</dependency>
+		<dependency>
+			<groupId>io.opentelemetry.instrumentation</groupId>
+			<artifactId>opentelemetry-logback-appender-1.0</artifactId>
+			<version>${otel-logback-appender.version}</version>
 		</dependency>
 
 		<dependency>
