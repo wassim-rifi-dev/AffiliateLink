@@ -158,9 +158,10 @@ class AffiliatePropertiesTest {
             ParticipationRepository participations = mock(ParticipationRepository.class);
             ClickRepository clicks = mock(ClickRepository.class);
             OfferApi offerApi = mock(OfferApi.class);
+            var registry = new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
             ClickServiceImpl clickService = new ClickServiceImpl(participations, clicks, offerApi,
                     mock(CommissionRepository.class), mock(BudgetExhaustionPublisher.class),
-                    context.getBean(ClickProperties.class));
+                    context.getBean(ClickProperties.class), registry);
 
             when(participations.findByAffiliateCode("code")).thenReturn(Optional.of(
                     Participation.builder().id(10L).publisherId(7L).campaignId(3L).affiliateCode("code").build()));
@@ -173,6 +174,9 @@ class AffiliatePropertiesTest {
             clickService.registerClick("code", new MockHttpServletRequest());
 
             verify(clicks).existsByParticipationIdAndIpHashAndClickedAtAfter(eq(10L), anyString(), cutoff.capture());
+            System.out.println("ACTUATOR affiliate.clics facturable:true -> " + new org.springframework.boot.micrometer.metrics.actuate.endpoint.MetricsEndpoint(registry)
+                    .metric("affiliate.clics", java.util.List.of("facturable:true")).getMeasurements());
+            org.junit.jupiter.api.Assertions.assertEquals(1.0, registry.get("affiliate.clics").tag("facturable", "true").counter().count());
         });
         return cutoff.getValue();
     }

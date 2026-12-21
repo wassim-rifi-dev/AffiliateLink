@@ -1,5 +1,6 @@
 package ma.youcode.affiliatelink.affiliate.service.impl;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,6 +50,8 @@ public class ClickServiceImpl implements ClickService {
     private final BudgetExhaustionPublisher budgetExhaustionPublisher;
 
     private final ClickProperties clickProperties;
+
+    private final MeterRegistry meterRegistry;
 
     @Transactional
     @Override
@@ -103,6 +106,8 @@ public class ClickServiceImpl implements ClickService {
                 .ipHash(ipHash)
                 .billable(billable)
                 .build());
+
+        meterRegistry.counter("affiliate.clics", "facturable", String.valueOf(billable)).increment();
 
         if (remainingBudget.isPresent()) {
             Commission commission = commissionRepository.save(Commission.builder()

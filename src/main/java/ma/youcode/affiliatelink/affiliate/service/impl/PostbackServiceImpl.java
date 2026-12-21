@@ -30,6 +30,9 @@ import ma.youcode.affiliatelink.offer.OfferApi;
 import ma.youcode.affiliatelink.profile.ProfileApi;
 import ma.youcode.affiliatelink.profile.model.entity.Advertiser;
 import ma.youcode.affiliatelink.profile.model.entity.Profile;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import ma.youcode.affiliatelink.common.exception.PostbackRefusal;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -67,9 +70,33 @@ public class PostbackServiceImpl implements PostbackService {
     /** A conversion is only attributed if it happens within affiliate.attribution.window after the click. */
     private final AttributionProperties attributionProperties;
 
+    private final MeterRegistry meterRegistry;
+
     @Transactional
     @Override
     public PostbackResult declareConversion(PostbackRequestDTO dto) {
+        Timer.Sample sample = Timer.start(meterRegistry);
+        String resultat = "refuse";
+        RaisonRefus raison = RaisonRefus.AUCUNE;
+        try {
+            PostbackResult result = process(dto);
+            resultat = result.created() ? "accepte" : "doublon";
+            return result;
+        } catch (RuntimeException exception) {
+            if (exception instanceof PostbackRefusal refusal && refusal.getRaison() != null) {
+                raison = refusal.getRaison();
+            }
+            throw exception;
+        } finally {
+            sample.stop(Timer.builder("affiliate.postbacks")
+                    .description("Postbacks received, by result and refusal reason")
+                    .tag("resultat", resultat)
+                    .tag("raison", raison.name())
+                    .register(meterRegistry));
+        }
+    }
+
+    private PostbackResult process(PostbackRequestDTO dto) {
         Profile advertiser = currentAdvertiser();
 
         // Find the click (404)
