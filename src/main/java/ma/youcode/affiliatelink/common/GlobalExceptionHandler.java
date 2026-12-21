@@ -11,6 +11,8 @@ import ma.youcode.affiliatelink.common.exception.BusinessRuleException;
 import ma.youcode.affiliatelink.common.exception.CampaignNotFoundException;
 import ma.youcode.affiliatelink.common.exception.CompanyNameAlreadyExistsException;
 import ma.youcode.affiliatelink.common.exception.EmailAlreadyExistsException;
+import ma.youcode.affiliatelink.common.exception.PostbackRefusal;
+import ma.youcode.affiliatelink.common.enums.RaisonRefus;
 import ma.youcode.affiliatelink.common.exception.InvalidCredentialsException;
 import ma.youcode.affiliatelink.common.exception.InvalidRefreshTokenException;
 import ma.youcode.affiliatelink.common.exception.InvalidRoleException;
@@ -174,6 +176,7 @@ public class GlobalExceptionHandler {
         );
 
         problem.setTitle("Budget épuisé");
+        addRaison(problem, exception);
 
         return problem;
     }
@@ -202,6 +205,7 @@ public class GlobalExceptionHandler {
         );
 
         problem.setTitle("Click not found");
+        addRaison(problem, exception);
 
         return problem;
     }
@@ -230,6 +234,7 @@ public class GlobalExceptionHandler {
         );
 
         problem.setTitle("Business rule violation");
+        addRaison(problem, exception);
 
         return problem;
     }
@@ -423,6 +428,7 @@ public class GlobalExceptionHandler {
         );
 
         problem.setTitle("Forbidden");
+        addRaison(problem, exception);
 
         return problem;
     }
@@ -449,6 +455,13 @@ public class GlobalExceptionHandler {
         problem.setTitle("Internal server error");
 
         return problem;
+    }
+
+    /** Postback refusals carry their RaisonRefus; other business errors (AUCUNE) are left unchanged. */
+    private static void addRaison(ProblemDetail problem, Exception exception) {
+        if (exception instanceof PostbackRefusal refusal && refusal.getRaison() != RaisonRefus.AUCUNE) {
+            problem.setProperty("raison", refusal.getRaison());
+        }
     }
 
     private boolean isHandledByFramework(Exception exception) {

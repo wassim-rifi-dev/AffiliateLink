@@ -19,7 +19,10 @@ import ma.youcode.affiliatelink.affiliate.repository.ParticipationRepository;
 import ma.youcode.affiliatelink.affiliate.service.PostbackService;
 import ma.youcode.affiliatelink.common.exception.BudgetExhaustedException;
 import ma.youcode.affiliatelink.common.exception.BusinessRuleException;
+import ma.youcode.affiliatelink.common.enums.RaisonRefus;
 import ma.youcode.affiliatelink.common.exception.CampaignNotFoundException;
+import ma.youcode.affiliatelink.common.exception.ClickOfAnotherAdvertiserException;
+import ma.youcode.affiliatelink.common.exception.PostbackNotAllowedException;
 import ma.youcode.affiliatelink.common.exception.ClickNotFoundException;
 import ma.youcode.affiliatelink.common.exception.ProfileNotExistException;
 import ma.youcode.affiliatelink.offer.CampaignInfo;
@@ -27,7 +30,6 @@ import ma.youcode.affiliatelink.offer.OfferApi;
 import ma.youcode.affiliatelink.profile.ProfileApi;
 import ma.youcode.affiliatelink.profile.model.entity.Advertiser;
 import ma.youcode.affiliatelink.profile.model.entity.Profile;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -84,8 +86,8 @@ public class PostbackServiceImpl implements PostbackService {
         // The click must belong to one of this advertiser's campaigns (403)
         if (!campaign.advertiserId().equals(advertiser.getId())) {
             log.warn("Postback rejected: reason={}, clickId={}, orderId={}, advertiserId={}, campaignId={}",
-                    "CLICK_OF_ANOTHER_ADVERTISER", dto.clickId(), dto.orderId(), advertiser.getId(), campaign.id());
-            throw new AccessDeniedException("This click does not belong to one of your campaigns");
+                    RaisonRefus.AUTRE_MARQUE, dto.clickId(), dto.orderId(), advertiser.getId(), campaign.id());
+            throw new ClickOfAnotherAdvertiserException("This click does not belong to one of your campaigns");
         }
 
         // Same postback sent again: return the existing conversion (200)
@@ -103,10 +105,11 @@ public class PostbackServiceImpl implements PostbackService {
         LocalDateTime now = LocalDateTime.now();
         if (click.getClickedAt().plus(attributionWindow).isBefore(now)) {
             log.warn("Postback rejected: reason={}, clickId={}, orderId={}, campaignId={}, clickedAt={}, window={}",
-                    "ATTRIBUTION_WINDOW_EXPIRED", dto.clickId(), dto.orderId(), campaign.id(), click.getClickedAt(),
+                    RaisonRefus.FENETRE_DEPASSEE, dto.clickId(), dto.orderId(), campaign.id(), click.getClickedAt(),
                     attributionWindow);
             throw new BusinessRuleException(
-                    "The conversion happened more than " + describe(attributionWindow) + " after the click");
+                    "The conversion happened more than " + describe(attributionWindow) + " after the click",
+                    RaisonRefus.FENETRE_DEPASSEE);
         }
 
         // The conversion must match the campaign payout model (409)
@@ -120,7 +123,7 @@ public class PostbackServiceImpl implements PostbackService {
             remainingBudget = offerApi.reserveBudget(campaign.id(), commissionAmount);
         } catch (BudgetExhaustedException exception) {
             log.warn("Postback rejected: reason={}, clickId={}, orderId={}, campaignId={}, commission={}",
-                    "BUDGET_EXHAUSTED", dto.clickId(), dto.orderId(), campaign.id(), commissionAmount);
+                    exception.getRaison(), dto.clickId(), dto.orderId(), campaign.id(), commissionAmount);
             throw exception;
         }
 
@@ -160,7 +163,7 @@ public class PostbackServiceImpl implements PostbackService {
     /** Unknown click id (404), logged as a refused postback before the exception is thrown. */
     private static ClickNotFoundException unknownClick(PostbackRequestDTO dto, Profile advertiser) {
         log.warn("Postback rejected: reason={}, clickId={}, orderId={}, advertiserId={}",
-                "UNKNOWN_CLICK", dto.clickId(), dto.orderId(), advertiser.getId());
+                RaisonRefus.CLIC_INCONNU, dto.clickId(), dto.orderId(), advertiser.getId());
         return new ClickNotFoundException("Click not found with id: " + dto.clickId());
     }
 
@@ -182,15 +185,16 @@ public class PostbackServiceImpl implements PostbackService {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
         if (authentication == null || !authentication.isAuthenticated()) {
-            throw new AccessDeniedException("Profile is not authenticated");
+            log.warn("Postback rejected: reason={}, cause={}", RaisonRefus.AUCUNE, "NOT_AUTHENTICATED");
+            throw new PostbackNotAllowedException("Profile is not authenticated");
         }
 
         Profile profile = profileApi.findProfileByEmail(authentication.getName())
                 .orElseThrow(() -> new ProfileNotExistException("Advertiser not found."));
 
         if (!(profile instanceof Advertiser)) {
-            log.warn("Postback rejected: reason={}, profileId={}", "NOT_AN_ADVERTISER", profile.getId());
-            throw new AccessDeniedException("Only advertisers can send a postback");
+            log.warn("Postback rejected: reason={}, profileId={}", RaisonRefus.AUCUNE, profile.getId());
+            throw new PostbackNotAllowedException("Only advertisers can send a postback");
         }
 
         return profile;
@@ -213,10 +217,11 @@ public class PostbackServiceImpl implements PostbackService {
 
         if (commission == null) {
             log.warn("Postback rejected: reason={}, clickId={}, orderId={}, campaignId={}, payoutModel={}, type={}",
-                    "INCOMPATIBLE_WITH_PAYOUT_MODEL", dto.clickId(), dto.orderId(), campaign.id(),
+                    RaisonRefus.TYPE_INCOMPATIBLE, dto.clickId(), dto.orderId(), campaign.id(),
                     campaign.payoutModel(), dto.type());
             throw new BusinessRuleException("Conversion of type " + dto.type()
-                    + " is not compatible with a " + campaign.payoutModel() + " campaign");
+                    + " is not compatible with a " + campaign.payoutModel() + " campaign",
+                    RaisonRefus.TYPE_INCOMPATIBLE);
         }
 
         return commission;
