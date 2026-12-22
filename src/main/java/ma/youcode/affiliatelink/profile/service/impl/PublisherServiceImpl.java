@@ -13,6 +13,9 @@ import ma.youcode.affiliatelink.profile.mapper.PublisherMapper;
 import ma.youcode.affiliatelink.profile.model.entity.Publisher;
 import ma.youcode.affiliatelink.profile.model.enums.Role;
 import ma.youcode.affiliatelink.profile.repository.PublisherRepository;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -52,6 +55,21 @@ public class PublisherServiceImpl implements PublisherService {
     public PublisherResponseDTO getPublisherById(Long id) {
         Publisher publisher = publisherRepository.findById(id)
                 .orElseThrow(() -> new ProfileNotExistException("Publisher not found with id: " + id));
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new AccessDeniedException("Profile is not authenticated");
+        }
+
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+
+        if (!isAdmin && !publisher.getEmail().equalsIgnoreCase(authentication.getName())) {
+            log.warn("Publisher profile access denied: requestedId={}", id);
+            // same answer as a missing profile, so ids cannot be probed
+            throw new ProfileNotExistException("Publisher not found with id: " + id);
+        }
 
         return publisherMapper.toResponseDTO(publisher);
     }

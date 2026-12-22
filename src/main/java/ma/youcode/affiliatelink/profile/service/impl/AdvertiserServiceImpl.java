@@ -14,6 +14,9 @@ import ma.youcode.affiliatelink.profile.model.entity.Advertiser;
 import ma.youcode.affiliatelink.profile.model.enums.ProfileStatus;
 import ma.youcode.affiliatelink.profile.model.enums.Role;
 import ma.youcode.affiliatelink.profile.repository.AdvertiserRepository;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -59,6 +62,21 @@ public class AdvertiserServiceImpl implements AdvertiserService {
     public AdvertiserResponseDTO getAdvertiserById(Long id) {
         Advertiser advertiser = advertiserRepository.findById(id)
                 .orElseThrow(() -> new ProfileNotExistException("Advertiser not found with id: " + id));
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new AccessDeniedException("Profile is not authenticated");
+        }
+
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+
+        if (!isAdmin && !advertiser.getEmail().equalsIgnoreCase(authentication.getName())) {
+            log.warn("Advertiser profile access denied: requestedId={}", id);
+            // same answer as a missing profile, so ids cannot be probed
+            throw new ProfileNotExistException("Advertiser not found with id: " + id);
+        }
 
         return advertiserMapper.toResponseDTO(advertiser);
     }

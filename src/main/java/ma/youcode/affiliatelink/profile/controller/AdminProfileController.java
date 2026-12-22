@@ -45,6 +45,20 @@ public class AdminProfileController {
         return ResponseEntity.ok(advertisers);
     }
 
+    @GetMapping("/advertisers/{id}")
+    public ResponseEntity<AdvertiserResponseDTO> getAdvertiserById(@PathVariable Long id) {
+        log.debug("GET /api/admin/profiles/advertisers/{}", id);
+
+        return ResponseEntity.ok(advertiserService.getAdvertiserById(id));
+    }
+
+    @GetMapping("/publishers/{id}")
+    public ResponseEntity<PublisherResponseDTO> getPublisherById(@PathVariable Long id) {
+        log.debug("GET /api/admin/profiles/publishers/{}", id);
+
+        return ResponseEntity.ok(publisherService.getPublisherById(id));
+    }
+
     @GetMapping("/publishers")
     public ResponseEntity<List<PublisherResponseDTO>> getAllPublisher() {
         log.debug("GET /api/admin/publishers");

@@ -52,6 +52,7 @@ public class AdvertiserServiceIT {
     private Advertiser saveAdvertiser(String email, String companyName, ProfileStatus status) {
         return advertiserRepository.saveAndFlush(Advertiser.builder()
                 .email(email)
+                .password("encoded-password")
                 .companyName(companyName)
                 .sector("Technology")
                 .website("https://test.com")
@@ -136,6 +137,9 @@ public class AdvertiserServiceIT {
 
         // Arrange
         Advertiser saved = saveAdvertiser("test@email.com", "Test Company", ProfileStatus.PENDING);
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                        "test@email.com", null, java.util.List.of()));
 
         // Act
         AdvertiserResponseDTO result = advertiserService.getAdvertiserById(saved.getId());

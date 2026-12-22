@@ -8,7 +8,11 @@ import ma.youcode.affiliatelink.profile.model.entity.Publisher;
 import ma.youcode.affiliatelink.profile.model.enums.ProfileStatus;
 import ma.youcode.affiliatelink.profile.repository.PublisherRepository;
 import ma.youcode.affiliatelink.profile.service.impl.PublisherServiceImpl;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -113,6 +117,8 @@ public class PublisherServiceImplTest {
         Long id = 1L;
 
         Publisher publisher = new Publisher();
+        publisher.setEmail("test@email.com");
+        authenticateAs("test@email.com");
 
         PublisherResponseDTO responseDTO = PublisherResponseDTO.builder()
                 .id(id)
@@ -139,6 +145,50 @@ public class PublisherServiceImplTest {
         // Verify
         verify(publisherRepository).findById(id);
         verify(publisherMapper).toResponseDTO(publisher);
+    }
+
+    @Test
+    void getPublisherById_shouldThrowNotFound_whenProfileBelongsToAnotherUser() {
+
+        // Arrange
+        Long id = 1L;
+
+        Publisher publisher = new Publisher();
+        publisher.setEmail("owner@email.com");
+        authenticateAs("other@email.com");
+
+        when(publisherRepository.findById(id)).thenReturn(Optional.of(publisher));
+
+        // Act & Assert
+        assertThrows(ProfileNotExistException.class, () -> publisherService.getPublisherById(id));
+
+        verify(publisherMapper, never()).toResponseDTO(publisher);
+    }
+
+    @Test
+    void getPublisherById_shouldAllowAdmin_onAnyProfile() {
+        Long id = 1L;
+        Publisher publisher = new Publisher();
+        publisher.setEmail("owner@email.com");
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("admin@email.com", null,
+                        List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
+        PublisherResponseDTO dto = PublisherResponseDTO.builder().id(id).build();
+
+        when(publisherRepository.findById(id)).thenReturn(Optional.of(publisher));
+        when(publisherMapper.toResponseDTO(publisher)).thenReturn(dto);
+
+        assertEquals(dto, publisherService.getPublisherById(id));
+    }
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    private void authenticateAs(String email) {
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(email, null, List.of()));
     }
 
     @Test

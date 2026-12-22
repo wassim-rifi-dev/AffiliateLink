@@ -55,6 +55,7 @@ public class PublisherServiceIT {
     private Publisher savePublisher(String email) {
         return publisherRepository.saveAndFlush(Publisher.builder()
                 .email(email)
+                .password("encoded-password")
                 .firstName("John")
                 .lastName("Doe")
                 .niche(Niche.TECH)
@@ -95,6 +96,9 @@ public class PublisherServiceIT {
 
         // Arrange
         Publisher saved = savePublisher("test@email.com");
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                        "test@email.com", null, List.of()));
 
         // Act
         PublisherResponseDTO result = publisherService.getPublisherById(saved.getId());

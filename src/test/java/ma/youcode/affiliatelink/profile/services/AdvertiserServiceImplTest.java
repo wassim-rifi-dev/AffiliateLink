@@ -10,7 +10,11 @@ import ma.youcode.affiliatelink.profile.model.entity.Advertiser;
 import ma.youcode.affiliatelink.profile.model.enums.ProfileStatus;
 import ma.youcode.affiliatelink.profile.repository.AdvertiserRepository;
 import ma.youcode.affiliatelink.profile.service.impl.AdvertiserServiceImpl;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -111,6 +115,8 @@ public class AdvertiserServiceImplTest {
         Long id = 1L;
 
         Advertiser advertiser = new Advertiser();
+        advertiser.setEmail("test@email.com");
+        authenticateAs("test@email.com");
 
         AdvertiserResponseDTO responseDTO = AdvertiserResponseDTO.builder()
                 .id(id)
@@ -135,6 +141,50 @@ public class AdvertiserServiceImplTest {
         // Verify
         verify(advertiserRepository).findById(id);
         verify(advertiserMapper).toResponseDTO(advertiser);
+    }
+
+    @Test
+    void getAdvertiserById_shouldThrowNotFound_whenProfileBelongsToAnotherUser() {
+
+        // Arrange
+        Long id = 1L;
+
+        Advertiser advertiser = new Advertiser();
+        advertiser.setEmail("owner@email.com");
+        authenticateAs("other@email.com");
+
+        when(advertiserRepository.findById(id)).thenReturn(Optional.of(advertiser));
+
+        // Act & Assert
+        assertThrows(ProfileNotExistException.class, () -> advertiserService.getAdvertiserById(id));
+
+        verify(advertiserMapper, never()).toResponseDTO(advertiser);
+    }
+
+    @Test
+    void getAdvertiserById_shouldAllowAdmin_onAnyProfile() {
+        Long id = 1L;
+        Advertiser advertiser = new Advertiser();
+        advertiser.setEmail("owner@email.com");
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("admin@email.com", null,
+                        List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
+        AdvertiserResponseDTO dto = AdvertiserResponseDTO.builder().id(id).build();
+
+        when(advertiserRepository.findById(id)).thenReturn(Optional.of(advertiser));
+        when(advertiserMapper.toResponseDTO(advertiser)).thenReturn(dto);
+
+        assertEquals(dto, advertiserService.getAdvertiserById(id));
+    }
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    private void authenticateAs(String email) {
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(email, null, List.of()));
     }
 
     @Test
