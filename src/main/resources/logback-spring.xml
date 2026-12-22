@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Spring Boot default console + file appenders (plain text in dev, structured ECS in prod via application-*.yaml),
+     plus the OpenTelemetry appender: every log is exported over OTLP with the traceId / spanId of the current request.
+     The appender gets its OpenTelemetry instance from OpenTelemetryAppenderInitializer. -->
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/base.xml"/>
+
+    <appender name="OTEL" class="io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender">
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="OTEL"/>
+    </root>
+</configuration>

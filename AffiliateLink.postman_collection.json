@@ -16312,6 +16312,1992 @@
           ]
         }
       ]
+    },
+    {
+      "name": "12. Actuator (health, info, metrics)",
+      "description": "Endpoints de supervision Spring Boot Actuator. /actuator/health/** est public ; /actuator/info et /actuator/metrics/** exigent un token ADMIN (remplacer COLLER_ICI_ACCESS_TOKEN_ADMIN).\n\nMetriques metier : affiliate.clics (Counter, tag facturable), affiliate.postbacks (Timer, tags resultat + raison -> COUNT / TOTAL_TIME / MAX), affiliate.postbacks.limites, affiliate.commissions (modele), affiliate.commissions.decisions (decision), affiliate.campagnes.pauses (cause). Une serie de tags n'apparait qu'apres avoir ete produite au moins une fois.",
+      "item": [
+        {
+          "name": "Health - GET /actuator/health",
+          "item": [
+            {
+              "name": "[200] Health global (public)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/health",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "health"
+                  ]
+                },
+                "description": "Public. Etat global de l'application."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Body JSON\", function () {",
+                      "    pm.response.to.be.json;",
+                      "});",
+                      "pm.test(\"status UP\", function () {",
+                      "    pm.expect(pm.response.json().status).to.eql(\"UP\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "200 OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/health",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "health"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": "{\n  \"status\": \"UP\"\n}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Health probes - GET /actuator/health/{liveness|readiness}",
+          "item": [
+            {
+              "name": "[200] Liveness (public)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/health/liveness",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "health",
+                    "liveness"
+                  ]
+                },
+                "description": "Public. Sonde liveness (Kubernetes)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Body JSON\", function () {",
+                      "    pm.response.to.be.json;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "200 OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/health/liveness",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "health",
+                        "liveness"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": "{\n  \"status\": \"UP\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "[200] Readiness (public)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/health/readiness",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "health",
+                    "readiness"
+                  ]
+                },
+                "description": "Public. Sonde readiness (Kubernetes)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Body JSON\", function () {",
+                      "    pm.response.to.be.json;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "200 OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/health/readiness",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "health",
+                        "readiness"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": "{\n  \"status\": \"UP\"\n}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Info - GET /actuator/info",
+          "item": [
+            {
+              "name": "[200] Info application",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                  }
+                ],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/info",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "info"
+                  ]
+                },
+                "description": "ADMIN. Nom, description, version, contact."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Body JSON\", function () {",
+                      "    pm.response.to.be.json;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "200 OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/info",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "info"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": "{\n  \"app\": {\n    \"description\": \"Affiliate marketing management platform\",\n    \"version\": \"1.0.0\"\n  }\n}"
+                }
+              ]
+            },
+            {
+              "name": "[401] Sans token",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/info",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "info"
+                  ]
+                },
+                "description": "Aucun token : 401."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 401\", function () {",
+                      "    pm.response.to.have.status(401);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "401 Unauthorized",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/info",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "info"
+                      ]
+                    }
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": ""
+                }
+              ]
+            },
+            {
+              "name": "[403] Token non ADMIN (advertiser)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADVERTISER"
+                  }
+                ],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/info",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "info"
+                  ]
+                },
+                "description": "Token ADVERTISER : 403."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 403\", function () {",
+                      "    pm.response.to.have.status(403);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "403 Forbidden",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADVERTISER"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/info",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "info"
+                      ]
+                    }
+                  },
+                  "status": "Forbidden",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Metrics - GET /actuator/metrics",
+          "item": [
+            {
+              "name": "[200] Liste des metriques",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                  }
+                ],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/metrics",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "metrics"
+                  ]
+                },
+                "description": "ADMIN. Noms de toutes les metriques, dont les affiliate.*."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Body JSON\", function () {",
+                      "    pm.response.to.be.json;",
+                      "});",
+                      "pm.test(\"Metriques affiliate presentes\", function () {",
+                      "    var names = pm.response.json().names;",
+                      "    [\"affiliate.clics\",\"affiliate.postbacks\"].forEach(function (n) { pm.expect(names).to.include(n); });",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "200 OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/metrics",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "metrics"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": "{\n  \"names\": [\n    \"affiliate.clics\",\n    \"affiliate.postbacks\",\n    \"affiliate.postbacks.limites\",\n    \"affiliate.commissions\",\n    \"affiliate.commissions.decisions\",\n    \"affiliate.campagnes.pauses\",\n    \"jvm.memory.used\",\n    \"http.server.requests\"\n  ]\n}"
+                }
+              ]
+            },
+            {
+              "name": "[401] Sans token",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/metrics",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "metrics"
+                  ]
+                },
+                "description": "Aucun token : 401."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 401\", function () {",
+                      "    pm.response.to.have.status(401);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "401 Unauthorized",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/metrics",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "metrics"
+                      ]
+                    }
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": ""
+                }
+              ]
+            },
+            {
+              "name": "[403] Token non ADMIN (publisher)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer COLLER_ICI_ACCESS_TOKEN_PUBLISHER"
+                  }
+                ],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/metrics",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "metrics"
+                  ]
+                },
+                "description": "Token PUBLISHER : 403."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 403\", function () {",
+                      "    pm.response.to.have.status(403);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "403 Forbidden",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer COLLER_ICI_ACCESS_TOKEN_PUBLISHER"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/metrics",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "metrics"
+                      ]
+                    }
+                  },
+                  "status": "Forbidden",
+                  "code": 403,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Metrics affiliate.clics",
+          "item": [
+            {
+              "name": "[200] Clics (total)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                  }
+                ],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/metrics/affiliate.clics",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "metrics",
+                    "affiliate.clics"
+                  ]
+                },
+                "description": "Counter. Mesure COUNT."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Body JSON\", function () {",
+                      "    pm.response.to.be.json;",
+                      "});",
+                      "pm.test(\"Mesures COUNT\", function () {",
+                      "    var stats = pm.response.json().measurements.map(function (m) { return m.statistic; });",
+                      "    pm.expect(stats).to.include(\"COUNT\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "200 OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/metrics/affiliate.clics",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "metrics",
+                        "affiliate.clics"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": "{\n  \"name\": \"affiliate.clics\",\n  \"measurements\": [\n    {\n      \"statistic\": \"COUNT\",\n      \"value\": 12.0\n    }\n  ],\n  \"availableTags\": [\n    {\n      \"tag\": \"facturable\",\n      \"values\": [\n        \"true\",\n        \"false\"\n      ]\n    }\n  ]\n}"
+                }
+              ]
+            },
+            {
+              "name": "[200] Clics facturables",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                  }
+                ],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/metrics/affiliate.clics?tag=facturable:true",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "metrics",
+                    "affiliate.clics"
+                  ],
+                  "query": [
+                    {
+                      "key": "tag",
+                      "value": "facturable:true"
+                    }
+                  ]
+                },
+                "description": "Filtre facturable=true."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Body JSON\", function () {",
+                      "    pm.response.to.be.json;",
+                      "});",
+                      "pm.test(\"Mesures COUNT\", function () {",
+                      "    var stats = pm.response.json().measurements.map(function (m) { return m.statistic; });",
+                      "    pm.expect(stats).to.include(\"COUNT\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "200 OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/metrics/affiliate.clics?tag=facturable:true",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "metrics",
+                        "affiliate.clics"
+                      ],
+                      "query": [
+                        {
+                          "key": "tag",
+                          "value": "facturable:true"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": "{\n  \"name\": \"affiliate.clics\",\n  \"measurements\": [\n    {\n      \"statistic\": \"COUNT\",\n      \"value\": 9.0\n    }\n  ],\n  \"availableTags\": []\n}"
+                }
+              ]
+            },
+            {
+              "name": "[200] Clics non facturables",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                  }
+                ],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/metrics/affiliate.clics?tag=facturable:false",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "metrics",
+                    "affiliate.clics"
+                  ],
+                  "query": [
+                    {
+                      "key": "tag",
+                      "value": "facturable:false"
+                    }
+                  ]
+                },
+                "description": "Filtre facturable=false."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Body JSON\", function () {",
+                      "    pm.response.to.be.json;",
+                      "});",
+                      "pm.test(\"Mesures COUNT\", function () {",
+                      "    var stats = pm.response.json().measurements.map(function (m) { return m.statistic; });",
+                      "    pm.expect(stats).to.include(\"COUNT\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "200 OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/metrics/affiliate.clics?tag=facturable:false",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "metrics",
+                        "affiliate.clics"
+                      ],
+                      "query": [
+                        {
+                          "key": "tag",
+                          "value": "facturable:false"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": "{\n  \"name\": \"affiliate.clics\",\n  \"measurements\": [\n    {\n      \"statistic\": \"COUNT\",\n      \"value\": 3.0\n    }\n  ],\n  \"availableTags\": []\n}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Metrics affiliate.postbacks",
+          "item": [
+            {
+              "name": "[200] Postbacks (tous)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                  }
+                ],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/metrics/affiliate.postbacks",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "metrics",
+                    "affiliate.postbacks"
+                  ]
+                },
+                "description": "Timer. COUNT, TOTAL_TIME, MAX, tous resultats et raisons."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Body JSON\", function () {",
+                      "    pm.response.to.be.json;",
+                      "});",
+                      "pm.test(\"Mesures COUNT/TOTAL_TIME\", function () {",
+                      "    var stats = pm.response.json().measurements.map(function (m) { return m.statistic; });",
+                      "    pm.expect(stats).to.include(\"COUNT\");",
+                      "    pm.expect(stats).to.include(\"TOTAL_TIME\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "200 OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/metrics/affiliate.postbacks",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "metrics",
+                        "affiliate.postbacks"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": "{\n  \"name\": \"affiliate.postbacks\",\n  \"baseUnit\": \"seconds\",\n  \"measurements\": [\n    {\n      \"statistic\": \"COUNT\",\n      \"value\": 7.0\n    },\n    {\n      \"statistic\": \"TOTAL_TIME\",\n      \"value\": 0.31\n    },\n    {\n      \"statistic\": \"MAX\",\n      \"value\": 0.31\n    }\n  ],\n  \"availableTags\": [\n    {\n      \"tag\": \"raison\",\n      \"values\": [\n        \"AUCUNE\",\n        \"FENETRE_DEPASSEE\"\n      ]\n    },\n    {\n      \"tag\": \"resultat\",\n      \"values\": [\n        \"accepte\",\n        \"doublon\",\n        \"refuse\"\n      ]\n    }\n  ]\n}"
+                }
+              ]
+            },
+            {
+              "name": "[200] Postbacks acceptes",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                  }
+                ],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/metrics/affiliate.postbacks?tag=resultat:accepte&tag=raison:AUCUNE",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "metrics",
+                    "affiliate.postbacks"
+                  ],
+                  "query": [
+                    {
+                      "key": "tag",
+                      "value": "resultat:accepte"
+                    },
+                    {
+                      "key": "tag",
+                      "value": "raison:AUCUNE"
+                    }
+                  ]
+                },
+                "description": "resultat=accepte, raison=AUCUNE."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Body JSON\", function () {",
+                      "    pm.response.to.be.json;",
+                      "});",
+                      "pm.test(\"Mesures COUNT/TOTAL_TIME\", function () {",
+                      "    var stats = pm.response.json().measurements.map(function (m) { return m.statistic; });",
+                      "    pm.expect(stats).to.include(\"COUNT\");",
+                      "    pm.expect(stats).to.include(\"TOTAL_TIME\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "200 OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/metrics/affiliate.postbacks?tag=resultat:accepte&tag=raison:AUCUNE",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "metrics",
+                        "affiliate.postbacks"
+                      ],
+                      "query": [
+                        {
+                          "key": "tag",
+                          "value": "resultat:accepte"
+                        },
+                        {
+                          "key": "tag",
+                          "value": "raison:AUCUNE"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": "{\n  \"name\": \"affiliate.postbacks\",\n  \"baseUnit\": \"seconds\",\n  \"measurements\": [\n    {\n      \"statistic\": \"COUNT\",\n      \"value\": 4.0\n    },\n    {\n      \"statistic\": \"TOTAL_TIME\",\n      \"value\": 0.2\n    },\n    {\n      \"statistic\": \"MAX\",\n      \"value\": 0.2\n    }\n  ],\n  \"availableTags\": [\n    {\n      \"tag\": \"raison\",\n      \"values\": [\n        \"AUCUNE\",\n        \"FENETRE_DEPASSEE\"\n      ]\n    },\n    {\n      \"tag\": \"resultat\",\n      \"values\": [\n        \"accepte\",\n        \"doublon\",\n        \"refuse\"\n      ]\n    }\n  ]\n}"
+                }
+              ]
+            },
+            {
+              "name": "[200] Postbacks doublons",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                  }
+                ],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/metrics/affiliate.postbacks?tag=resultat:doublon&tag=raison:AUCUNE",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "metrics",
+                    "affiliate.postbacks"
+                  ],
+                  "query": [
+                    {
+                      "key": "tag",
+                      "value": "resultat:doublon"
+                    },
+                    {
+                      "key": "tag",
+                      "value": "raison:AUCUNE"
+                    }
+                  ]
+                },
+                "description": "resultat=doublon, raison=AUCUNE."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Body JSON\", function () {",
+                      "    pm.response.to.be.json;",
+                      "});",
+                      "pm.test(\"Mesures COUNT/TOTAL_TIME\", function () {",
+                      "    var stats = pm.response.json().measurements.map(function (m) { return m.statistic; });",
+                      "    pm.expect(stats).to.include(\"COUNT\");",
+                      "    pm.expect(stats).to.include(\"TOTAL_TIME\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "200 OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/metrics/affiliate.postbacks?tag=resultat:doublon&tag=raison:AUCUNE",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "metrics",
+                        "affiliate.postbacks"
+                      ],
+                      "query": [
+                        {
+                          "key": "tag",
+                          "value": "resultat:doublon"
+                        },
+                        {
+                          "key": "tag",
+                          "value": "raison:AUCUNE"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": "{\n  \"name\": \"affiliate.postbacks\",\n  \"baseUnit\": \"seconds\",\n  \"measurements\": [\n    {\n      \"statistic\": \"COUNT\",\n      \"value\": 2.0\n    },\n    {\n      \"statistic\": \"TOTAL_TIME\",\n      \"value\": 0.05\n    },\n    {\n      \"statistic\": \"MAX\",\n      \"value\": 0.05\n    }\n  ],\n  \"availableTags\": [\n    {\n      \"tag\": \"raison\",\n      \"values\": [\n        \"AUCUNE\",\n        \"FENETRE_DEPASSEE\"\n      ]\n    },\n    {\n      \"tag\": \"resultat\",\n      \"values\": [\n        \"accepte\",\n        \"doublon\",\n        \"refuse\"\n      ]\n    }\n  ]\n}"
+                }
+              ]
+            },
+            {
+              "name": "[200] Postbacks refuses - fenetre depassee",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                  }
+                ],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/metrics/affiliate.postbacks?tag=resultat:refuse&tag=raison:FENETRE_DEPASSEE",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "metrics",
+                    "affiliate.postbacks"
+                  ],
+                  "query": [
+                    {
+                      "key": "tag",
+                      "value": "resultat:refuse"
+                    },
+                    {
+                      "key": "tag",
+                      "value": "raison:FENETRE_DEPASSEE"
+                    }
+                  ]
+                },
+                "description": "resultat=refuse, raison=FENETRE_DEPASSEE (autres raisons : CLIC_INCONNU, AUTRE_MARQUE, TYPE_INCOMPATIBLE, BUDGET_EPUISE, AUCUNE)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Body JSON\", function () {",
+                      "    pm.response.to.be.json;",
+                      "});",
+                      "pm.test(\"Mesures COUNT/TOTAL_TIME\", function () {",
+                      "    var stats = pm.response.json().measurements.map(function (m) { return m.statistic; });",
+                      "    pm.expect(stats).to.include(\"COUNT\");",
+                      "    pm.expect(stats).to.include(\"TOTAL_TIME\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "200 OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/metrics/affiliate.postbacks?tag=resultat:refuse&tag=raison:FENETRE_DEPASSEE",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "metrics",
+                        "affiliate.postbacks"
+                      ],
+                      "query": [
+                        {
+                          "key": "tag",
+                          "value": "resultat:refuse"
+                        },
+                        {
+                          "key": "tag",
+                          "value": "raison:FENETRE_DEPASSEE"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": "{\n  \"name\": \"affiliate.postbacks\",\n  \"baseUnit\": \"seconds\",\n  \"measurements\": [\n    {\n      \"statistic\": \"COUNT\",\n      \"value\": 1.0\n    },\n    {\n      \"statistic\": \"TOTAL_TIME\",\n      \"value\": 0.03\n    },\n    {\n      \"statistic\": \"MAX\",\n      \"value\": 0.03\n    }\n  ],\n  \"availableTags\": [\n    {\n      \"tag\": \"raison\",\n      \"values\": [\n        \"AUCUNE\",\n        \"FENETRE_DEPASSEE\"\n      ]\n    },\n    {\n      \"tag\": \"resultat\",\n      \"values\": [\n        \"accepte\",\n        \"doublon\",\n        \"refuse\"\n      ]\n    }\n  ]\n}"
+                }
+              ]
+            },
+            {
+              "name": "[200] Postbacks limites (429)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                  }
+                ],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/metrics/affiliate.postbacks.limites",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "metrics",
+                    "affiliate.postbacks.limites"
+                  ]
+                },
+                "description": "Counter sans tag : postbacks bloques par le rate limit."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Body JSON\", function () {",
+                      "    pm.response.to.be.json;",
+                      "});",
+                      "pm.test(\"Mesures COUNT\", function () {",
+                      "    var stats = pm.response.json().measurements.map(function (m) { return m.statistic; });",
+                      "    pm.expect(stats).to.include(\"COUNT\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "200 OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/metrics/affiliate.postbacks.limites",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "metrics",
+                        "affiliate.postbacks.limites"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": "{\n  \"name\": \"affiliate.postbacks.limites\",\n  \"measurements\": [\n    {\n      \"statistic\": \"COUNT\",\n      \"value\": 2.0\n    }\n  ],\n  \"availableTags\": []\n}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Metrics commissions et campagnes",
+          "item": [
+            {
+              "name": "[200] Commissions creees (par modele)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                  }
+                ],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/metrics/affiliate.commissions?tag=modele:CPC",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "metrics",
+                    "affiliate.commissions"
+                  ],
+                  "query": [
+                    {
+                      "key": "tag",
+                      "value": "modele:CPC"
+                    }
+                  ]
+                },
+                "description": "Counter, tag modele = CPC | CPL | CPA."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Body JSON\", function () {",
+                      "    pm.response.to.be.json;",
+                      "});",
+                      "pm.test(\"Mesures COUNT\", function () {",
+                      "    var stats = pm.response.json().measurements.map(function (m) { return m.statistic; });",
+                      "    pm.expect(stats).to.include(\"COUNT\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "200 OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/metrics/affiliate.commissions?tag=modele:CPC",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "metrics",
+                        "affiliate.commissions"
+                      ],
+                      "query": [
+                        {
+                          "key": "tag",
+                          "value": "modele:CPC"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": "{\n  \"name\": \"affiliate.commissions\",\n  \"measurements\": [\n    {\n      \"statistic\": \"COUNT\",\n      \"value\": 5.0\n    }\n  ],\n  \"availableTags\": []\n}"
+                }
+              ]
+            },
+            {
+              "name": "[200] Decisions - validee",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                  }
+                ],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/metrics/affiliate.commissions.decisions?tag=decision:validee",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "metrics",
+                    "affiliate.commissions.decisions"
+                  ],
+                  "query": [
+                    {
+                      "key": "tag",
+                      "value": "decision:validee"
+                    }
+                  ]
+                },
+                "description": "Counter, tag decision = validee | refusee."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Body JSON\", function () {",
+                      "    pm.response.to.be.json;",
+                      "});",
+                      "pm.test(\"Mesures COUNT\", function () {",
+                      "    var stats = pm.response.json().measurements.map(function (m) { return m.statistic; });",
+                      "    pm.expect(stats).to.include(\"COUNT\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "200 OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/metrics/affiliate.commissions.decisions?tag=decision:validee",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "metrics",
+                        "affiliate.commissions.decisions"
+                      ],
+                      "query": [
+                        {
+                          "key": "tag",
+                          "value": "decision:validee"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": "{\n  \"name\": \"affiliate.commissions.decisions\",\n  \"measurements\": [\n    {\n      \"statistic\": \"COUNT\",\n      \"value\": 3.0\n    }\n  ],\n  \"availableTags\": []\n}"
+                }
+              ]
+            },
+            {
+              "name": "[200] Decisions - refusee",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                  }
+                ],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/metrics/affiliate.commissions.decisions?tag=decision:refusee",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "metrics",
+                    "affiliate.commissions.decisions"
+                  ],
+                  "query": [
+                    {
+                      "key": "tag",
+                      "value": "decision:refusee"
+                    }
+                  ]
+                },
+                "description": "Counter, decision=refusee."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Body JSON\", function () {",
+                      "    pm.response.to.be.json;",
+                      "});",
+                      "pm.test(\"Mesures COUNT\", function () {",
+                      "    var stats = pm.response.json().measurements.map(function (m) { return m.statistic; });",
+                      "    pm.expect(stats).to.include(\"COUNT\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "200 OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/metrics/affiliate.commissions.decisions?tag=decision:refusee",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "metrics",
+                        "affiliate.commissions.decisions"
+                      ],
+                      "query": [
+                        {
+                          "key": "tag",
+                          "value": "decision:refusee"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": "{\n  \"name\": \"affiliate.commissions.decisions\",\n  \"measurements\": [\n    {\n      \"statistic\": \"COUNT\",\n      \"value\": 1.0\n    }\n  ],\n  \"availableTags\": []\n}"
+                }
+              ]
+            },
+            {
+              "name": "[200] Campagnes en pause - budget epuise",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                  }
+                ],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/metrics/affiliate.campagnes.pauses?tag=cause:budget_epuise",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "metrics",
+                    "affiliate.campagnes.pauses"
+                  ],
+                  "query": [
+                    {
+                      "key": "tag",
+                      "value": "cause:budget_epuise"
+                    }
+                  ]
+                },
+                "description": "Counter, tag cause = budget_epuise | advertiser_suspendu."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Body JSON\", function () {",
+                      "    pm.response.to.be.json;",
+                      "});",
+                      "pm.test(\"Mesures COUNT\", function () {",
+                      "    var stats = pm.response.json().measurements.map(function (m) { return m.statistic; });",
+                      "    pm.expect(stats).to.include(\"COUNT\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "200 OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/metrics/affiliate.campagnes.pauses?tag=cause:budget_epuise",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "metrics",
+                        "affiliate.campagnes.pauses"
+                      ],
+                      "query": [
+                        {
+                          "key": "tag",
+                          "value": "cause:budget_epuise"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": "{\n  \"name\": \"affiliate.campagnes.pauses\",\n  \"measurements\": [\n    {\n      \"statistic\": \"COUNT\",\n      \"value\": 1.0\n    }\n  ],\n  \"availableTags\": []\n}"
+                }
+              ]
+            },
+            {
+              "name": "[200] Campagnes en pause - advertiser suspendu",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                  }
+                ],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/metrics/affiliate.campagnes.pauses?tag=cause:advertiser_suspendu",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "metrics",
+                    "affiliate.campagnes.pauses"
+                  ],
+                  "query": [
+                    {
+                      "key": "tag",
+                      "value": "cause:advertiser_suspendu"
+                    }
+                  ]
+                },
+                "description": "cause=advertiser_suspendu."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Body JSON\", function () {",
+                      "    pm.response.to.be.json;",
+                      "});",
+                      "pm.test(\"Mesures COUNT\", function () {",
+                      "    var stats = pm.response.json().measurements.map(function (m) { return m.statistic; });",
+                      "    pm.expect(stats).to.include(\"COUNT\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "200 OK",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/metrics/affiliate.campagnes.pauses?tag=cause:advertiser_suspendu",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "metrics",
+                        "affiliate.campagnes.pauses"
+                      ],
+                      "query": [
+                        {
+                          "key": "tag",
+                          "value": "cause:advertiser_suspendu"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": "{\n  \"name\": \"affiliate.campagnes.pauses\",\n  \"measurements\": [\n    {\n      \"statistic\": \"COUNT\",\n      \"value\": 2.0\n    }\n  ],\n  \"availableTags\": []\n}"
+                }
+              ]
+            },
+            {
+              "name": "[404] Metrique inconnue",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                  }
+                ],
+                "url": {
+                  "raw": "http://localhost:8080/actuator/metrics/affiliate.inconnue",
+                  "protocol": "http",
+                  "host": [
+                    "localhost"
+                  ],
+                  "port": "8080",
+                  "path": [
+                    "actuator",
+                    "metrics",
+                    "affiliate.inconnue"
+                  ]
+                },
+                "description": "Nom de metrique inexistant : 404."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", function () {",
+                      "    pm.response.to.have.status(404);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "404 Not Found",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer COLLER_ICI_ACCESS_TOKEN_ADMIN"
+                      }
+                    ],
+                    "url": {
+                      "raw": "http://localhost:8080/actuator/metrics/affiliate.inconnue",
+                      "protocol": "http",
+                      "host": [
+                        "localhost"
+                      ],
+                      "port": "8080",
+                      "path": [
+                        "actuator",
+                        "metrics",
+                        "affiliate.inconnue"
+                      ]
+                    }
+                  },
+                  "status": "Not Found",
+                  "code": 404,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "_postman_previewlanguage": "json",
+                  "body": ""
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [

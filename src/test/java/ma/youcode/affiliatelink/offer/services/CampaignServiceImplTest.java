@@ -61,6 +61,13 @@ public class CampaignServiceImplTest {
     @Mock
     private ProfileApi profileApi;
 
+    @Mock
+    private org.springframework.context.ApplicationEventPublisher eventPublisher;
+
+    @org.mockito.Spy
+    private io.micrometer.core.instrument.simple.SimpleMeterRegistry meterRegistry =
+            new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
+
     @InjectMocks
     private CampaignServiceImpl campaignService;
 
@@ -381,6 +388,22 @@ public class CampaignServiceImplTest {
         // Verify
         verify(campaignRepository).findByOfferAdvertiserIdAndStatus(1L, CampaignStatus.ACTIVE);
         verify(campaignRepository, never()).save(any(Campaign.class));
+    }
+
+    @Test
+    void pauseCounter_increasesForSuspendedAdvertiserAndExhaustedBudget() {
+        Campaign suspended = newCampaign("Campaign 1");
+        suspended.activate(LocalDate.now());
+        when(campaignRepository.findByOfferAdvertiserIdAndStatus(1L, CampaignStatus.ACTIVE))
+                .thenReturn(List.of(suspended));
+        campaignService.pauseActiveCampaignsOfAdvertiser(1L);
+        assertEquals(1.0, meterRegistry.get("affiliate.campagnes.pauses").tag("cause", "advertiser_suspendu").counter().count());
+
+        Campaign exhausted = newCampaign("Campaign 2");
+        exhausted.activate(LocalDate.now());
+        when(campaignRepository.findById(2L)).thenReturn(Optional.of(exhausted));
+        campaignService.pauseCampaignForExhaustedBudget(2L);
+        assertEquals(1.0, meterRegistry.get("affiliate.campagnes.pauses").tag("cause", "budget_epuise").counter().count());
     }
 
     @Test

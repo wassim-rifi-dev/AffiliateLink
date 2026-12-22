@@ -4,7 +4,10 @@ import ma.youcode.affiliatelink.affiliate.dto.request.PostbackRequestDTO;
 import ma.youcode.affiliatelink.affiliate.dto.response.ConversionResponseDTO;
 import ma.youcode.affiliatelink.affiliate.dto.response.PostbackResult;
 import ma.youcode.affiliatelink.affiliate.service.PostbackService;
+import ma.youcode.affiliatelink.affiliate.ratelimit.PostbackRateLimiter;
+import ma.youcode.affiliatelink.common.enums.RaisonRefus;
 import ma.youcode.affiliatelink.common.exception.BusinessRuleException;
+import ma.youcode.affiliatelink.common.exception.ClickOfAnotherAdvertiserException;
 import ma.youcode.affiliatelink.common.exception.ClickNotFoundException;
 import ma.youcode.affiliatelink.security.config.SecurityConfig;
 import ma.youcode.affiliatelink.security.service.JwtService;
@@ -13,7 +16,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -47,6 +49,9 @@ class PostbackControllerTest {
     @MockitoBean
     private PostbackService postbackService;
 
+    @MockitoBean
+    private PostbackRateLimiter postbackRateLimiter;
+
     private org.springframework.test.web.servlet.ResultActions send() throws Exception {
         return mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(BODY));
     }
@@ -77,34 +82,40 @@ class PostbackControllerTest {
         when(postbackService.declareConversion(any(PostbackRequestDTO.class)))
                 .thenThrow(new ClickNotFoundException("Click not found"));
 
-        send().andExpect(status().isNotFound());
+        send().andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.raison").value("CLIC_INCONNU"));
     }
 
     @Test
     @WithMockUser(roles = "ADVERTISER")
     void clickOfAnotherAdvertiser_returns403() throws Exception {
         when(postbackService.declareConversion(any(PostbackRequestDTO.class)))
-                .thenThrow(new AccessDeniedException("This click does not belong to one of your campaigns"));
+                .thenThrow(new ClickOfAnotherAdvertiserException("This click does not belong to one of your campaigns"));
 
-        send().andExpect(status().isForbidden());
+        send().andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.raison").value("AUTRE_MARQUE"));
     }
 
     @Test
     @WithMockUser(roles = "ADVERTISER")
     void after30Days_returns409() throws Exception {
         when(postbackService.declareConversion(any(PostbackRequestDTO.class)))
-                .thenThrow(new BusinessRuleException("The conversion happened more than 30 days after the click"));
+                .thenThrow(new BusinessRuleException("The conversion happened more than 30 days after the click",
+                        RaisonRefus.FENETRE_DEPASSEE));
 
-        send().andExpect(status().isConflict());
+        send().andExpect(status().isConflict())
+                .andExpect(jsonPath("$.raison").value("FENETRE_DEPASSEE"));
     }
 
     @Test
     @WithMockUser(roles = "ADVERTISER")
     void incompatibleConversion_returns409() throws Exception {
         when(postbackService.declareConversion(any(PostbackRequestDTO.class)))
-                .thenThrow(new BusinessRuleException("Conversion of type SALE is not compatible with a CPC campaign"));
+                .thenThrow(new BusinessRuleException("Conversion of type SALE is not compatible with a CPC campaign",
+                        RaisonRefus.TYPE_INCOMPATIBLE));
 
-        send().andExpect(status().isConflict());
+        send().andExpect(status().isConflict())
+                .andExpect(jsonPath("$.raison").value("TYPE_INCOMPATIBLE"));
     }
 
     @Test

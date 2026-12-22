@@ -85,11 +85,23 @@ class PostbackServiceImplTest {
 
     private PostbackServiceImpl postbackService;
 
+    private final io.micrometer.core.instrument.simple.SimpleMeterRegistry meterRegistry =
+            new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
+
+    private final io.micrometer.observation.ObservationRegistry observationRegistry = observationRegistry();
+
+    private io.micrometer.observation.ObservationRegistry observationRegistry() {
+        io.micrometer.observation.ObservationRegistry registry = io.micrometer.observation.ObservationRegistry.create();
+        registry.observationConfig().observationHandler(
+                new io.micrometer.core.instrument.observation.DefaultMeterObservationHandler(meterRegistry));
+        return registry;
+    }
+
     /** Builds the service with the given affiliate.attribution.window. */
     private PostbackServiceImpl serviceWithAttributionWindow(Duration window) {
         return new PostbackServiceImpl(clickRepository, participationRepository, conversionRepository,
                 commissionRepository, conversionMapper, profileApi, offerApi, budgetExhaustionPublisher,
-                new AttributionProperties(window));
+                new AttributionProperties(window), meterRegistry, observationRegistry);
     }
 
     @BeforeEach
@@ -129,6 +141,49 @@ class PostbackServiceImplTest {
     private static PostbackRequestDTO sale(String amount) {
         return new PostbackRequestDTO(CLICK_ID, "ORDER-42", ConversionType.SALE,
                 amount == null ? null : new BigDecimal(amount));
+    }
+
+    @Test
+    void commissionCounter_increasesForCplAndCpa() {
+        loggedInAsSalma();
+        newConversionAccepted();
+        when(conversionMapper.toResponseDTO(any(Conversion.class), any(Commission.class)))
+                .thenReturn(ConversionResponseDTO.builder().build());
+
+        clickExists(LocalDateTime.now().minusDays(2), SALMA_ID, PayoutModel.CPL, "5");
+        postbackService.declareConversion(new PostbackRequestDTO(CLICK_ID, "ORDER-42", ConversionType.LEAD, null));
+        assertEquals(1.0, meterRegistry.get("affiliate.commissions").tag("modele", "CPL").counter().count());
+
+        clickExists(LocalDateTime.now().minusDays(2), SALMA_ID, PayoutModel.CPA_FIXED, "5");
+        postbackService.declareConversion(sale("100"));
+        assertEquals(1.0, meterRegistry.get("affiliate.commissions").tag("modele", "CPA").counter().count());
+    }
+
+    @Test
+    void postbackTimer_isTaggedByResultAndReason() {
+        loggedInAsSalma();
+        clickExists(LocalDateTime.now().minusDays(2), SALMA_ID, PayoutModel.CPA_PERCENT, "10");
+        newConversionAccepted();
+        when(conversionMapper.toResponseDTO(any(Conversion.class), any(Commission.class)))
+                .thenReturn(ConversionResponseDTO.builder().build());
+        postbackService.declareConversion(sale("100"));
+
+        when(conversionRepository.findByClickIdAndOrderId(CLICK_ID, "ORDER-42"))
+                .thenReturn(Optional.of(Conversion.builder().id(1L).build()));
+        postbackService.declareConversion(sale("100"));
+
+        clickExists(LocalDateTime.now().minusDays(40), SALMA_ID, PayoutModel.CPA_PERCENT, "10");
+        when(conversionRepository.findByClickIdAndOrderId(CLICK_ID, "ORDER-42")).thenReturn(Optional.empty());
+        assertThrows(BusinessRuleException.class, () -> postbackService.declareConversion(sale("100")));
+
+        var endpoint = new org.springframework.boot.micrometer.metrics.actuate.endpoint.MetricsEndpoint(meterRegistry);
+        var refused = endpoint.metric("affiliate.postbacks", List.of("resultat:refuse", "raison:FENETRE_DEPASSEE"));
+        System.out.println("ACTUATOR affiliate.postbacks refuse/FENETRE_DEPASSEE -> " + refused.getMeasurements());
+        assertEquals(java.util.Set.of("COUNT", "TOTAL_TIME", "MAX"),
+                refused.getMeasurements().stream().map(m -> m.getStatistic().name()).collect(java.util.stream.Collectors.toSet()));
+        assertEquals(1, meterRegistry.get("affiliate.postbacks").tags("resultat", "accepte", "raison", "AUCUNE").timer().count());
+        assertEquals(1, meterRegistry.get("affiliate.postbacks").tags("resultat", "doublon", "raison", "AUCUNE").timer().count());
+        assertEquals(1, meterRegistry.get("affiliate.postbacks").tags("resultat", "refuse", "raison", "FENETRE_DEPASSEE").timer().count());
     }
 
     @Test

@@ -1,0 +1,9 @@
+# Grafana provisioning: loads every JSON file of /otel-lgtm/affiliatelink-dashboards (mounted from ./grafana/dashboards)
+apiVersion: 1
+providers:
+  - name: AffiliateLink
+    type: file
+    updateIntervalSeconds: 30
+    options:
+      path: /otel-lgtm/affiliatelink-dashboards
+      foldersFromFilesStructure: false

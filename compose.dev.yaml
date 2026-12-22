@@ -13,5 +13,20 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
 
+  # Grafana + Tempo (traces) + Prometheus (metrics) + Loki (logs) + OTLP collector, all in one container.
+  # Grafana: http://localhost:3000 (admin / admin). The application exports OTLP/HTTP to localhost:4318.
+  lgtm:
+    image: 'grafana/otel-lgtm'
+    ports:
+      - '3000:3000'   # Grafana UI
+      - '4317:4317'   # OTLP gRPC
+      - '4318:4318'   # OTLP HTTP
+    volumes:
+      - lgtm_data:/data
+      # AffiliateLink dashboard, provisioned at startup
+      - ./grafana/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/affiliatelink.yaml:ro
+      - ./grafana/dashboards:/otel-lgtm/affiliatelink-dashboards:ro
+
 volumes:
   postgres_data:
+  lgtm_data:
