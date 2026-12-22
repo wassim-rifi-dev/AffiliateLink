@@ -52,7 +52,7 @@ logging:
     org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver: ERROR
 
 management:
-  # OTLP export to the local grafana/otel-lgtm container (compose.dev.yaml); override with OTLP_BASE_URL
+  # OTLP export to the local grafana/otel-lgtm container (compose.dev.yaml); override with OTLP_BASE_URL (compose.prod.yaml points it to its own lgtm service)
   opentelemetry:
     resource-attributes:
       service.name: affiliatelink
