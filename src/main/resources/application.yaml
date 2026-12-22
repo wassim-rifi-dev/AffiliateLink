@@ -69,6 +69,11 @@ management:
       export:
         url: ${OTLP_BASE_URL:http://localhost:4318}/v1/metrics
         step: 15s
+  metrics:
+    distribution:
+      # histogram buckets for the postback timer: needed for the p95 panel of the Grafana dashboard
+      percentiles-histogram:
+        "[affiliate.postbacks]": true
   tracing:
     sampling:
       probability: 1.0
