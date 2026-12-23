@@ -28,7 +28,7 @@ services:
       # prod validates the schema; on an empty database, start once with DB_DDL_AUTO=update to create it
       SPRING_JPA_HIBERNATE_DDL_AUTO: ${DB_DDL_AUTO:-validate}
     ports:
-      - '8080:8080'
+      - '80:8080'
     volumes:
       - app_logs:/app/logs
 
@@ -60,7 +60,7 @@ services:
       GF_USERS_ALLOW_SIGN_UP: 'false'
       GF_AUTH_ANONYMOUS_ENABLED: 'false'
     ports:
-      - '${GRAFANA_PORT:-3000}:3000'
+      - '127.0.0.1:${GRAFANA_PORT:-3000}:3000'
     volumes:
       - lgtm_data:/data
       # AffiliateLink dashboard, provisioned at startup
