@@ -28,8 +28,7 @@ public class CampaignController {
             @RequestParam(required = false) CampaignStatus status,
             @PageableDefault(sort = "startDate", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        log.debug("GET /api/campaigns: status={}, page={}, size={}",
-                status, pageable.getPageNumber(), pageable.getPageSize());
+        log.debug("GET /api/campaigns: status={}, page={}, size={}", status, pageable.getPageNumber(), pageable.getPageSize());
 
         return ResponseEntity.ok(new PagedModel<>(campaignService.getCampaigns(status, pageable)));
     }
