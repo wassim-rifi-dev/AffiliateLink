@@ -27,6 +27,17 @@ services:
       - ./grafana/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/affiliatelink.yaml:ro
       - ./grafana/dashboards:/otel-lgtm/affiliatelink-dashboards:ro
 
+  jenkins:
+    image: jenkins/jenkins:lts-jdk21
+    container_name: jenkins
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
+      - "50000:50000"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+
 volumes:
   postgres_data:
   lgtm_data:
+  jenkins_home:
