@@ -1,0 +1,20 @@
+# Jenkins local, sur http://localhost:8081
+# Démarrer : docker compose -f compose.jenkins.yaml up -d --build
+# Mot de passe initial : docker compose -f compose.jenkins.yaml exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+name: affiliatelink-ci
+
+services:
+  jenkins:
+    build: ./jenkins
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8081:8080'
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      # Jenkins pilote le Docker de la machine (accès complet : à garder en local uniquement)
+      - /var/run/docker.sock:/var/run/docker.sock
+    group_add:
+      - '0'
+
+volumes:
+  jenkins_home:
