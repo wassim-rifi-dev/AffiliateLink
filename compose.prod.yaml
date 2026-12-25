@@ -1,7 +1,3 @@
-# Profile "prod": the application (built from the Dockerfile), its PostgreSQL database and Grafana (LGTM), all in containers.
-# Usage: docker compose -f compose.prod.yaml up -d --build
-# Values come from .env (DB_PASSWORD, JWT_SECRET, AFFILIATE_LINK_BASE_URL, ADMIN_EMAIL, ADMIN_PASSWORD, GRAFANA_ADMIN_PASSWORD).
-# Distinct project name: its containers and volume never mix with the dev ones.
 name: affiliatelink-prod
 
 services:
@@ -23,9 +19,7 @@ services:
       AFFILIATE_LINK_BASE_URL: ${AFFILIATE_LINK_BASE_URL:? Set AFFILIATE_LINK_BASE_URL in .env}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
-      # traces, metrics and logs go to the lgtm container through the compose network
       OTLP_BASE_URL: http://lgtm:4318
-      # prod validates the schema; on an empty database, start once with DB_DDL_AUTO=update to create it
       SPRING_JPA_HIBERNATE_DDL_AUTO: ${DB_DDL_AUTO:-validate}
     ports:
       - '80:8080'
@@ -39,7 +33,6 @@ services:
       POSTGRES_DB: affiliatelink_db
       POSTGRES_USER: affiliate
       POSTGRES_PASSWORD: ${DB_PASSWORD:? Set DB_PASSWORD in .env}
-    # not published on the host: only the app reaches it, through the compose network
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U affiliate -d affiliatelink_db']
       interval: 5s
@@ -48,9 +41,6 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
 
-  # Grafana + Tempo (traces) + Prometheus (metrics) + Loki (logs) + OTLP collector, all in one container.
-  # Grafana: http://<host>:3000, user admin, password GRAFANA_ADMIN_PASSWORD. Put it behind a TLS reverse proxy when exposed.
-  # The OTLP ports (4317/4318) are not published: only the app reaches them, through the compose network.
   lgtm:
     image: 'grafana/otel-lgtm'
     restart: unless-stopped
@@ -63,22 +53,10 @@ services:
       - '127.0.0.1:${GRAFANA_PORT:-3000}:3000'
     volumes:
       - lgtm_data:/data
-      # AffiliateLink dashboard, provisioned at startup
       - ./grafana/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/affiliatelink.yaml:ro
       - ./grafana/dashboards:/otel-lgtm/affiliatelink-dashboards:ro
-
-    jenkins:
-      image: jenkins/jenkins:lts-jdk17
-      container_name: jenkins
-      restart: unless-stopped
-      ports:
-        - "8081:8080"
-        - "50000:50000"
-      volumes:
-        - jenkins_home:/var/jenkins_home
 
 volumes:
   postgres_data:
   app_logs:
   lgtm_data:
-  jenkins_home:
